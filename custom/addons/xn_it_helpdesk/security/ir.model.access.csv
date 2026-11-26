@@ -3,3 +3,5 @@ access_helpdesk_ticket_xn_requester,helpdesk.ticket.xn.requester,helpdesk_mgmt.m
 access_xn_helpdesk_ticket_report_user,xn.helpdesk.ticket.report.user,model_xn_helpdesk_ticket_report,helpdesk_mgmt.group_helpdesk_user,1,0,0,0
 access_xn_helpdesk_approval_user,xn.helpdesk.approval.user,model_xn_helpdesk_approval,base.group_user,1,0,0,0
 access_xn_helpdesk_approval_wizard_user,xn.helpdesk.approval.wizard.user,model_xn_helpdesk_approval_wizard,base.group_user,1,1,1,0
+access_xn_helpdesk_add_people_wizard_user,xn.helpdesk.add.people.wizard.user,model_xn_helpdesk_add_people_wizard,base.group_user,1,1,1,0
+access_xn_helpdesk_edit_wizard_user,xn.helpdesk.edit.wizard.user,model_xn_helpdesk_edit_wizard,base.group_user,1,1,1,0

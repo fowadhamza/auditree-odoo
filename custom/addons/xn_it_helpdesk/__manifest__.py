@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Auditree IT Helpdesk",
-    "version": "17.0.1.2.0",
+    "version": "17.0.1.3.0",
     "category": "Services/Helpdesk",
     "summary": "IT tickets for employees, run by the IT team. "
                "Built on OCA helpdesk_mgmt.",
@@ -79,6 +79,7 @@ Other rules
         "views/helpdesk_ticket_stage_views.xml",
         "views/helpdesk_ticket_report_views.xml",
         "views/helpdesk_approval_views.xml",
+        "views/helpdesk_ticket_wizard_views.xml",
         "views/menus.xml",
         "views/portal_views.xml",
     ],

@@ -118,6 +118,8 @@
                 <field name="xn_is_it_user" invisible="1"/>
                 <field name="xn_is_requester" invisible="1"/>
                 <field name="xn_is_approver" invisible="1"/>
+                <field name="xn_can_add_people" invisible="1"/>
+                <field name="xn_can_edit_details" invisible="1"/>
                 <field name="xn_approval_state" invisible="1"/>
                 <field name="xn_stage_state" invisible="1"/>
                 <field name="active" invisible="1"/>
@@ -153,6 +155,10 @@
                             invisible="not id or not xn_is_it_user or xn_approval_state != 'pending'"/>
                     <button name="assign_to_me" string="Assign to Me" type="object"
                             invisible="not id or not xn_is_it_user or user_id"/>
+                    <button name="action_xn_edit_details" string="Edit Details" type="object"
+                            invisible="not xn_can_edit_details"/>
+                    <button name="action_xn_add_people" string="Add People" type="object"
+                            invisible="not xn_can_add_people or xn_is_it_user"/>
                     <field name="stage_id" widget="statusbar"
                            options="{'clickable': '1', 'fold_field': 'fold'}"
                            readonly="not xn_is_it_user"/>

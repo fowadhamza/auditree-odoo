@@ -12,6 +12,11 @@ _logger = logging.getLogger(__name__)
 
 # Stages a ticket counts as finished in. Reaching either needs resolution notes.
 XN_DONE_STATES = ('resolved', 'closed')
+# Stages in which the requester may still correct their ticket (Edit Details).
+# Not while an approval is pending: the approver must decide on what they saw.
+XN_REQUESTER_EDIT_STATES = ('new', 'in_progress', 'on_hold')
+# What Edit Details may change.
+XN_REQUESTER_EDIT_FIELDS = ('name', 'description', 'category_id', 'priority')
 
 
 class HelpdeskTicket(models.Model):
@@ -87,6 +92,8 @@ class HelpdeskTicket(models.Model):
     xn_is_it_user = fields.Boolean(compute='_compute_xn_is_it_user')
     xn_is_requester = fields.Boolean(compute='_compute_xn_is_requester')
     xn_is_approver = fields.Boolean(compute='_compute_xn_is_approver')
+    xn_can_add_people = fields.Boolean(compute='_compute_xn_can_add_people')
+    xn_can_edit_details = fields.Boolean(compute='_compute_xn_can_edit_details')
 
     # ---------------------------------------------------------------------
     # Computes
@@ -156,6 +163,22 @@ class HelpdeskTicket(models.Model):
     def _compute_xn_is_approver(self):
         for ticket in self:
             ticket.xn_is_approver = bool(ticket.xn_approver_id) and ticket.xn_approver_id == self.env.user
+
+    @api.depends('partner_id', 'xn_approval_ids.approver_id')
+    @api.depends_context('uid')
+    def _compute_xn_can_add_people(self):
+        for ticket in self:
+            ticket.xn_can_add_people = bool(ticket.id) and ticket._xn_is_involved()
+
+    @api.depends('partner_id', 'stage_id', 'xn_approval_state')
+    @api.depends_context('uid')
+    def _compute_xn_can_edit_details(self):
+        partner = self.env.user.partner_id
+        for ticket in self:
+            ticket.xn_can_edit_details = (
+                bool(ticket.id) and ticket.partner_id == partner
+                and ticket.stage_id.xn_state in XN_REQUESTER_EDIT_STATES
+                and ticket.xn_approval_state != 'pending')
 
     @api.onchange('xn_employee_id')
     def _onchange_xn_employee_id(self):
@@ -607,6 +630,11 @@ class HelpdeskTicket(models.Model):
             'request_note': note or False,
         })
         self._xn_move_to('pending_approval')
+        # The approver and the IT person who asked follow the ticket, so a
+        # message from any of them reaches the requester, the approver and
+        # IT alike (before, an approver could only reply to the requester).
+        self.sudo().message_subscribe(
+            partner_ids=(approver.partner_id | self.env.user.partner_id).ids)
         self.message_post(
             body=Markup("<p>Approval requested from <b>%s</b>.</p>%s") % (
                 approver.name, plaintext2html(note) if note else ''),
@@ -711,3 +739,169 @@ class HelpdeskTicket(models.Model):
             body=body,
             email_layout_xmlid='mail.mail_notification_layout',
         )
+
+    # ---------------------------------------------------------------------
+    # Add People: bring others into the conversation
+    # ---------------------------------------------------------------------
+    # Odoo lets only users with write access add followers, and requesters
+    # and approvers have none (everything goes through checked buttons). So
+    # an approver could only reply to the requester. Add People subscribes
+    # internal users through a checked sudo instead; once they follow, they
+    # can open the ticket (helpdesk_mgmt's "Internal Tickets" rule) and
+    # every message on it reaches them. IT's internal notes stay hidden from
+    # them as from any non-IT employee (models/mail_message.py).
+
+    def _xn_is_involved(self, user=None):
+        """The requester, anyone ever asked to approve, or the IT team."""
+        self.ensure_one()
+        user = user or self.env.user
+        if user.has_group('helpdesk_mgmt.group_helpdesk_user_own'):
+            return True
+        if self.partner_id and self.partner_id == user.partner_id:
+            return True
+        return user in self.sudo().xn_approval_ids.approver_id
+
+    def action_xn_add_people(self):
+        self.ensure_one()
+        if not self._xn_is_involved():
+            raise AccessError(_(
+                "Only the requester, an approver or IT can add people to %s.",
+                self.number))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _("Add People to %s", self.number),
+            'res_model': 'xn.helpdesk.add.people.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id},
+        }
+
+    def _xn_add_people(self, users, note=None):
+        self.ensure_one()
+        if not self._xn_is_involved():
+            raise AccessError(_(
+                "Only the requester, an approver or IT can add people to %s.",
+                self.number))
+        users = users.filtered(lambda u: u.active and not u.share)
+        if not users:
+            raise UserError(_("Pick at least one active internal user."))
+        ticket = self.sudo()
+        new = users.partner_id - ticket.message_partner_ids
+        if not new:
+            raise UserError(_("Everyone you picked already follows %s.", self.number))
+        ticket.message_subscribe(partner_ids=new.ids)
+        names = ', '.join(new.mapped('name'))
+        note = (note or '').strip()
+        ticket.message_post(
+            body=Markup("<p><b>%s</b> added %s to this ticket.</p>%s") % (
+                self.env.user.name, names, plaintext2html(note) if note else ''),
+            author_id=self.env.user.partner_id.id,
+            message_type='notification', subtype_xmlid='mail.mt_note')
+        ticket.message_notify(
+            partner_ids=new.ids,
+            subject=_("You were added to %(number)s %(subject)s",
+                      number=self.number, subject=self.name),
+            body=Markup(
+                "<p>%s added you to IT ticket <b>%s</b> (%s) so you can follow "
+                "and reply to the conversation.</p>%s"
+                "<p><a href=\"%s\">Open %s</a></p>"
+            ) % (self.env.user.name, self.number, self.name,
+                 plaintext2html(note) if note else '',
+                 self._xn_ticket_url(), self.number),
+            email_layout_xmlid='mail.mail_notification_layout',
+        )
+        return True
+
+    # ---------------------------------------------------------------------
+    # Edit Details: the requester corrects their own ticket
+    # ---------------------------------------------------------------------
+    # Requesters have no write access on tickets. Edit Details changes only
+    # XN_REQUESTER_EDIT_FIELDS, only on their own ticket and only while it is
+    # open and not waiting for an approval; the change is posted to the
+    # ticket so IT and any approver see what was changed.
+
+    def action_xn_edit_details(self):
+        self.ensure_one()
+        self._xn_check_can_edit_details()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _("Edit %s", self.number),
+            'res_model': 'xn.helpdesk.edit.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+                'default_name': self.name,
+                'default_description': self.description,
+                'default_category_id': self.category_id.id,
+                'default_priority': self.priority,
+            },
+        }
+
+    def _xn_check_can_edit_details(self):
+        self.ensure_one()
+        if not self.partner_id or self.partner_id != self.env.user.partner_id:
+            raise AccessError(_("Only the person who raised %s can edit it.", self.number))
+        if self.xn_approval_state == 'pending':
+            raise UserError(_(
+                "%s is waiting for approval and cannot be changed now. Add a "
+                "message instead, or ask IT to withdraw the approval request.",
+                self.number))
+        if self.stage_id.xn_state not in XN_REQUESTER_EDIT_STATES:
+            raise UserError(_(
+                "%s is resolved or closed. Reopen it, or add a message.",
+                self.number))
+
+    def _xn_edit_details(self, vals):
+        self.ensure_one()
+        self._xn_check_can_edit_details()
+        vals = {k: v for k, v in vals.items() if k in XN_REQUESTER_EDIT_FIELDS}
+        if not (vals.get('name') or '').strip():
+            raise UserError(_("The subject cannot be empty."))
+        if not vals.get('category_id'):
+            raise UserError(_("Pick a category."))
+        ticket = self.sudo()
+        labels = {
+            'name': _("Subject"), 'description': _("Description"),
+            'category_id': _("Category"), 'priority': _("Priority"),
+        }
+        prio = dict(self._fields['priority']._description_selection(self.env))
+        changes = []
+        for field, value in list(vals.items()):
+            old = ticket[field]
+            if field == 'category_id':
+                changed = old.id != value
+                old_txt = old.complete_name or '-'
+                new_txt = self.env['helpdesk.ticket.category'].sudo().browse(
+                    value).complete_name or '-'
+            elif field == 'priority':
+                changed = (old or '') != (value or '')
+                old_txt, new_txt = prio.get(old, '-'), prio.get(value, '-')
+            elif field == 'description':
+                old_cmp = '' if is_html_empty(old) else str(old).strip()
+                new_cmp = '' if is_html_empty(value) else str(value).strip()
+                changed = old_cmp != new_cmp
+                old_txt = new_txt = None
+            else:
+                value = (value or '').strip()
+                vals[field] = value
+                changed = (old or '') != value
+                old_txt, new_txt = old or '-', value
+            if changed:
+                changes.append((labels[field], old_txt, new_txt))
+        if not changes:
+            return True
+        ticket.write(vals)
+        items = Markup('').join(
+            (Markup("<li><b>%s:</b> %s &rarr; %s</li>") % (label, old_txt, new_txt))
+            if old_txt is not None else
+            (Markup("<li><b>%s</b> updated</li>") % label)
+            for label, old_txt, new_txt in changes)
+        # A notification (visible to everyone on the ticket) on the
+        # Discussions subtype, so followers (IT, approvers) are emailed.
+        ticket.message_post(
+            body=Markup("<p><b>%s</b> updated the ticket details:</p><ul>%s</ul>") % (
+                self.env.user.name, items),
+            author_id=self.env.user.partner_id.id,
+            message_type='notification', subtype_xmlid='mail.mt_comment')
+        return True

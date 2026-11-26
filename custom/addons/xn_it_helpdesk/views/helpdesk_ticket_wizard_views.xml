@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Add People: requester, approvers and IT bring others into a ticket. -->
+    <record id="view_xn_helpdesk_add_people_wizard_form" model="ir.ui.view">
+        <field name="name">xn.helpdesk.add.people.wizard.form</field>
+        <field name="model">xn.helpdesk.add.people.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="ticket_id" invisible="1" force_save="1"/>
+                <p>
+                    The people you add can open this ticket and get every message on it
+                    from now on, so they can reply to everyone involved. They get an email
+                    with a link. IT's internal notes stay with IT.
+                </p>
+                <group>
+                    <field name="user_ids" widget="many2many_tags" required="1"
+                           options="{'no_create': True, 'no_open': True}"
+                           placeholder="e.g. another approver, or someone in IT"/>
+                    <field name="note" placeholder="Optional: why you are adding them"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Add" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Edit Details: the requester corrects their own open ticket. -->
+    <record id="view_xn_helpdesk_edit_wizard_form" model="ir.ui.view">
+        <field name="name">xn.helpdesk.edit.wizard.form</field>
+        <field name="model">xn.helpdesk.edit.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="ticket_id" invisible="1" force_save="1"/>
+                <p>
+                    Changes are recorded on the ticket and everyone following it is told.
+                    To add a file or more information, you can also reply in the
+                    conversation below the ticket.
+                </p>
+                <group>
+                    <field name="name"/>
+                    <field name="category_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="priority"/>
+                </group>
+                <label for="description" class="fw-bold"/>
+                <field name="description" nolabel="1"/>
+                <footer>
+                    <button name="action_confirm" type="object" string="Save Changes" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
