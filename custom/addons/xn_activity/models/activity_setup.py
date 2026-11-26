@@ -32,12 +32,22 @@ def build_installer(env):
              .replace('__API_KEY__', key)
              .replace('__IDLE_SECONDS__', str(int(s['idle_minutes']) * 60))
              .replace('__AGENT_VERSION__', AGENT_VERSION))
+    # The SYSTEM updater (agent 1.4+) carries the same URL and key, so an
+    # update also delivers a rotated key to every laptop.
+    with file_open('xn_activity/data/agent/updater.ps1', 'r') as f:
+        updater = f.read()
+    updater = (updater
+               .replace('__SERVER_URL__', url)
+               .replace('__API_KEY__', key)
+               .replace('__AGENT_VERSION__', AGENT_VERSION))
     with file_open('xn_activity/data/agent/install.ps1', 'r') as f:
         installer = f.read()
     b64 = base64.b64encode(agent.encode('utf-8')).decode('ascii')
+    updater_b64 = base64.b64encode(updater.encode('utf-8')).decode('ascii')
     installer = (installer
                  .replace('__AGENT_VERSION__', AGENT_VERSION)
-                 .replace('__AGENT_B64__', b64))
+                 .replace('__AGENT_B64__', b64)
+                 .replace('__UPDATER_B64__', updater_b64))
     # Windows PowerShell 5.1 reads a BOM-less file as ANSI; the content is
     # ASCII, so CRLF line endings are all it needs.
     return installer.replace('\r\n', '\n').replace('\n', '\r\n').encode('ascii')
@@ -104,6 +114,22 @@ class XnActivitySetup(models.TransientModel):
         help="https address of a small file (about 2 MB) the agent downloads "
              "to measure connection speed. Our own bucket by default. "
              "Reaches laptops on their next report.")
+    auto_update = fields.Boolean(
+        string='Automatic Agent Updates',
+        help="Laptops with agent 1.4 or later check once a day (and at "
+             "start-up) and install a newer agent from this server by "
+             "themselves, without Endpoint Central.")
+    update_pilot = fields.Char(
+        string='Pilot Computers',
+        help="Comma-separated computer names, e.g. LAPTOP-12,AT-SHAROOK. When "
+             "set, only these update automatically: try a new version on a "
+             "few laptops first, then clear the field to update everyone.")
+    net_alerts = fields.Boolean(
+        string='Connection Alerts',
+        help="Weekday email when a laptop had a poor connection on 2 working "
+             "days in a row, and an email when many laptops have a poor "
+             "connection at the same time (company-wide outage). Sent to "
+             "Laptop Alerts To.")
     speed_tests_per_hour = fields.Integer(
         string='Speed Tests per Hour',
         help="0 to 4, at random minutes, only while the person is active and "
@@ -159,8 +185,13 @@ class XnActivitySetup(models.TransientModel):
         params = self.env['ir.config_parameter'].sudo()
         old_target = get_settings(self.env)['productive_target']
         params.set_param(P % 'server_url', self.server_url.rstrip('/'))
-        for k in DEFAULTS:
-            params.set_param(P % k, self[k] if self[k] is not False else '')
+        for k, default in DEFAULTS.items():
+            if isinstance(default, bool):
+                # Explicit text: an empty value would fall back to the
+                # default, so a box that defaults to on could not be cleared.
+                params.set_param(P % k, 'True' if self[k] else 'False')
+            else:
+                params.set_param(P % k, self[k] if self[k] is not False else '')
         if self.productive_target != old_target:
             self.env['xn.activity.day']._xn_refresh_status()
         return {'type': 'ir.actions.client', 'tag': 'display_notification',

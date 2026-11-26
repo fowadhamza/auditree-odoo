@@ -220,6 +220,59 @@ the record rules' (all / team / self, shown under the title).
   hours only: about 30 GB/month of bucket egress, roughly USD 3-4. Set a
   billing budget alert on the project.
 
+## Connection badge, alerts and diagnosis (agent 1.4, module 17.0.1.9.0)
+
+- Agent 1.4 takes three connect times per host and sends the middle one plus
+  the spread (`jitter_ms`), and pings the default gateway three times
+  (`gw_ms`, `gw_loss`; Get-NetRoute + Ping, no admin rights).
+- Badge (`net_day_badge`, `activity_net.py`): one grade per person per day
+  (and per laptop over 7 days on Devices): the worse of the median speed and
+  the median response time, one step lower after 60+ minutes slow or
+  offline. Hover text: % of the time good, slowest-10% speed, minutes per
+  connection type, likely cause. Team Timeline and the dashboard show the
+  badge and an hourly strip (`_xn_strip_hourly`: the grade most of the
+  hour's checks had); the day form keeps the 5-minute strip.
+- Likely cause (`net_diagnosis`), from the poor slots: router slow or pings
+  lost -> weak Wi-Fi or the router; router fine -> the internet line; only
+  our server slow -> our server; only Microsoft 365 slow -> Microsoft 365.
+- Connection rows are read with SQL (`_xn_fetch`), not search_read: the ORM
+  turns an empty Integer into 0, which would read as a 0 ms (excellent)
+  response.
+- Daily alert (cron *Activity: alert on poor connections*, weekdays 10:15
+  IST, **sends real email** to Laptop Alerts To): laptops whose last two
+  working days with data were both poor (60+ min slow/offline, median speed
+  under 5 Mbps from 4+ tests, or median response over 200 ms). Once per
+  problem (`net_alerted_on`), cleared by a good day.
+- Company-wide incidents (cron every 10 minutes, `xn.activity.net.incident`,
+  Activity > Connection Incidents, **sends real email** at start and end):
+  half or more of the laptops that reported in the last 40 minutes (at least
+  4) were mostly slow or offline. Kind: our server, Microsoft 365, or the
+  internet. Closed after 30 minutes clear. A fully offline laptop reports
+  only after reconnecting, so a total outage is recorded then, from the
+  times in the data. Agent Setup > Connection Alerts turns both alerts off.
+
+## Automatic agent updates (agent 1.4+)
+
+- From 1.4 the installer also writes `updater.ps1` and a SYSTEM task
+  *Auditree Activity Updater* (daily at a random time 10:00-16:00, and 10
+  minutes after start-up). The agent itself cannot update: it runs as the
+  user, and `C:\ProgramData\XnActivity` is read-only for users.
+- The updater calls `GET /xn_activity/update?have=<version>&device=<name>`
+  with the agent key (https only). The server answers 204 when updates are
+  off, the laptop is not in *Pilot Computers* (when set), or the version
+  matches; otherwise 200 with the current install.ps1 and headers
+  `X-Agent-Version` and `X-Agent-Sha256`. The updater checks the hash, the
+  installer header and that it parses, saves it to
+  `C:\ProgramData\XnActivity\install-update.ps1` and runs it detached; the
+  installer replaces the agent and the updater (so a new key travels too)
+  and restarts the agent. Any different version is installed, so rolling
+  the module back rolls laptops back. Log: `updater.log` next to it.
+- Devices > *Update Checked* shows when each laptop last asked. Roll out a
+  new version: deploy the module, set *Pilot Computers* to one or two
+  laptops, check them on Devices (Agent Version), then clear the field.
+- Agent Setup saves checkboxes as explicit True/False: an empty value falls
+  back to the default, which made a default-on box impossible to clear.
+
 ## Crons
 
 - *Activity: delete data past retention* -- nightly; slots after 180 days,

@@ -19,6 +19,9 @@
     <menuitem id="menu_xn_activity_device" name="Devices" parent="menu_xn_activity_root"
               action="action_xn_activity_device" sequence="30"
               groups="group_xn_activity_viewer,group_xn_activity_installer"/>
+    <menuitem id="menu_xn_activity_net_incident" name="Connection Incidents" parent="menu_xn_activity_root"
+              action="action_xn_activity_net_incident" sequence="32"
+              groups="group_xn_activity_viewer,group_xn_activity_installer"/>
     <menuitem id="menu_xn_activity_installer" name="Agent Installer" parent="menu_xn_activity_root"
               action="action_xn_activity_installer" sequence="35" groups="group_xn_activity_installer"/>
 

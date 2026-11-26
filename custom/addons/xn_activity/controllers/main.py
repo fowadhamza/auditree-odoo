@@ -2,8 +2,11 @@
 """Agent endpoints.
 
 POST /xn_activity/ingest  -- laptops, API key in X-Activity-Key
+GET  /xn_activity/update  -- the SYSTEM updater (agent 1.4+), API key; returns
+                            the current install.ps1 or 204 (nothing to do)
 GET  /xn_activity/installer -- HR Manager or Agent Installer, downloads install.ps1
 """
+import hashlib
 import hmac
 import json
 import logging
@@ -15,7 +18,8 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..models.activity_net import net_label, net_quality
-from ..models.activity_settings import get_settings, MAX_SPEED_TESTS_PER_HOUR
+from ..models.activity_settings import (get_settings, MAX_SPEED_TESTS_PER_HOUR,
+                                        AGENT_VERSION)
 from ..models.activity_setup import build_installer, can_download_installer
 from ..models.activity_slot import day_key_for
 
@@ -144,7 +148,10 @@ def _net(n, now):
         'metered': bool(n.get('metered')) and conn != 'none',
         'bars': _opt_int(n.get('bars'), 0, 5) if conn == 'wifi' else None,
         'rtt': _opt_int(n.get('rtt'), 0, 60000),
+        'rtt_j': _opt_int(n.get('rtt_j'), 0, 60000),     # agent 1.4+
         'm365': _opt_int(n.get('m365'), 0, 60000),
+        'gw': _opt_int(n.get('gw'), 0, 60000),           # agent 1.4+
+        'gw_loss': _opt_int(n.get('gw_loss'), 0, 3),     # agent 1.4+
         'mbps': mbps,
         'ok': _opt_int(n.get('ok'), 0, 1000) or 0,
         'fail': _opt_int(n.get('fail'), 0, 1000) or 0,
@@ -427,15 +434,17 @@ class XnActivityController(http.Controller):
             quality = net_quality(n['conn'], n['rtt'], n['m365'], n['mbps'],
                                   n['ok'], n['fail'])
             rows.append(cr.mogrify(
-                "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1,%s,1,%s)",
+                "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1,%s,1,%s)",
                 (device_id, p['user_key'], n['start_utc'], n['local_date'],
                  n['local_minute'], n['conn'], n['metered'], n['bars'],
-                 n['rtt'], n['m365'], n['mbps'], n['ok'], n['fail'], quality,
+                 n['rtt'], n['rtt_j'], n['m365'], n['gw'], n['gw_loss'],
+                 n['mbps'], n['ok'], n['fail'], quality,
                  now, now)).decode())
         cr.execute("""
             INSERT INTO xn_activity_net
                    (device_id, user_key, slot_start, local_date, local_minute,
-                    conn_type, metered, signal_bars, rtt_ms, m365_ms,
+                    conn_type, metered, signal_bars, rtt_ms, jitter_ms,
+                    m365_ms, gw_ms, gw_loss,
                     down_mbps, sends_ok, sends_failed, quality,
                     create_uid, create_date, write_uid, write_date)
             VALUES """ + ','.join(rows) + """
@@ -444,6 +453,9 @@ class XnActivityController(http.Controller):
                    metered = EXCLUDED.metered,
                    signal_bars = EXCLUDED.signal_bars,
                    rtt_ms = EXCLUDED.rtt_ms,
+                   jitter_ms = EXCLUDED.jitter_ms,
+                   gw_ms = EXCLUDED.gw_ms,
+                   gw_loss = EXCLUDED.gw_loss,
                    m365_ms = EXCLUDED.m365_ms,
                    down_mbps = COALESCE(EXCLUDED.down_mbps,
                                         xn_activity_net.down_mbps),
@@ -470,6 +482,49 @@ class XnActivityController(http.Controller):
               device_id, latest['start_utc']))
         env['xn.activity.net'].invalidate_model()
         env['xn.activity.device'].invalidate_model()
+
+    # ------------------------------------------------------------------
+    # Automatic update (agent 1.4+)
+    # ------------------------------------------------------------------
+
+    @http.route('/xn_activity/update', type='http', auth='public',
+                methods=['GET'], csrf=False, save_session=False)
+    def update(self, have='', device='', **kw):
+        """The laptop's SYSTEM updater asks daily. 200 + the current
+        install.ps1 when its version differs from ours (so a rollback of
+        the module rolls laptops back too), else 204. The updater checks the
+        X-Agent-Sha256 header and that the file parses before running it."""
+        env = request.env(su=True)
+        if not self._key_ok(env, request.httprequest.headers.get('X-Activity-Key', '')):
+            return _json(403, {'ok': False, 'error': 'forbidden'})
+        name = _clean(device, 64).upper()
+        have = _clean(have, 16)
+        if name:
+            env.cr.execute("""
+                UPDATE xn_activity_device SET update_checked_at = %s
+                 WHERE name = %s
+            """, (fields.Datetime.now(), name))
+        settings = get_settings(env)
+        pilot = {p.strip().upper() for p in (settings['update_pilot'] or '').split(',')
+                 if p.strip()}
+        if (not settings['auto_update'] or have == AGENT_VERSION
+                or (pilot and name not in pilot)):
+            return request.make_response('', status=204,
+                                         headers=[('Cache-Control', 'no-store')])
+        try:
+            content = build_installer(env)
+        except UserError as e:
+            _logger.warning("xn_activity: update for %s not offered: %s", name, e)
+            return request.make_response('', status=204,
+                                         headers=[('Cache-Control', 'no-store')])
+        _logger.info("xn_activity: offering agent %s to %s (has %s)",
+                     AGENT_VERSION, name or '?', have or '?')
+        return request.make_response(content, headers=[
+            ('Content-Type', 'application/octet-stream'),
+            ('X-Agent-Version', AGENT_VERSION),
+            ('X-Agent-Sha256', hashlib.sha256(content).hexdigest()),
+            ('Cache-Control', 'no-store'),
+        ])
 
     # ------------------------------------------------------------------
     # Installer download

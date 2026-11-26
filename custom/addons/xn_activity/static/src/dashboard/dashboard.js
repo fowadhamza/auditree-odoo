@@ -15,6 +15,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { Component, onWillStart, useState } from "@odoo/owl";
 import {
+    XnNetBadge,
     XnNetLegend,
     XnNetStrip,
     XnTimelineAxis,
@@ -75,6 +76,7 @@ export class XnActivityDashboard extends Component {
         XnTimelineLegend,
         XnNetStrip,
         XnNetLegend,
+        XnNetBadge,
     };
     static props = ["*"];
 

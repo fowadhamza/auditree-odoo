@@ -49,4 +49,29 @@
         <field name="numbercall">-1</field>
         <field name="active" eval="True"/>
     </record>
+    <!-- Weekdays 04:45 UTC = 10:15 IST: laptops with a poor connection on
+         their last two working days. Sends real email, once per problem. -->
+    <record id="cron_xn_activity_net_alert" model="ir.cron">
+        <field name="name">Activity: alert on poor connections</field>
+        <field name="model_id" ref="model_xn_activity_device"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_net_alert()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+        <field name="nextcall" eval="(DateTime.now() + timedelta(days=1)).strftime('%Y-%m-%d 04:45:00')"/>
+        <field name="active" eval="True"/>
+    </record>
+    <!-- Every 10 minutes: many laptops slow or offline at once. Sends real
+         email when an incident starts and when it ends. -->
+    <record id="cron_xn_activity_net_incident" model="ir.cron">
+        <field name="name">Activity: detect company-wide connection problems</field>
+        <field name="model_id" ref="model_xn_activity_net_incident"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_net_incident()</field>
+        <field name="interval_number">10</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+        <field name="active" eval="True"/>
+    </record>
 </odoo>

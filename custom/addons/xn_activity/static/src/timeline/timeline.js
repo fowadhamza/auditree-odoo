@@ -121,9 +121,10 @@ export class XnTimelineLegend extends Component {
 }
 
 /**
- * Thin strip under a timeline bar: connection quality per 5-minute slot
- * (agent 1.3+). Each entry {m, q, title}; q is excellent / good / fair /
- * slow / offline / unknown.
+ * Thin strip under a timeline bar: connection quality (agent 1.3+). Each
+ * entry {m, q, title, len?}: 5-minute slots on the day form, hourly blocks
+ * (len 60) on the team views. q is excellent / good / fair / slow /
+ * offline / unknown.
  */
 export class XnNetStrip extends Component {
     static template = "xn_activity.NetStrip";
@@ -134,13 +135,26 @@ export class XnNetStrip extends Component {
         const span = hi - lo;
         return this.props.net
             .filter((n) => n.m >= lo && n.m < hi)
-            .map((n) => ({
-                key: n.m,
-                cls: `o_xn_tl_block o_xn_net_${n.q}`,
-                style: `left:${((n.m - lo) / span) * 100}%;width:${(SLOT / span) * 100}%`,
-                title: `${hhmm(n.m)}-${hhmm(n.m + SLOT)}  Connection: ${n.title}`,
-            }));
+            .map((n) => {
+                const len = Math.min(n.len || SLOT, hi - n.m);
+                return {
+                    key: n.m,
+                    cls: `o_xn_tl_block o_xn_net_${n.q}`,
+                    style: `left:${((n.m - lo) / span) * 100}%;width:${(len / span) * 100}%`,
+                    title: `${hhmm(n.m)}-${hhmm(n.m + len)}  Connection: ${n.title}`,
+                };
+            });
     }
+}
+
+/**
+ * One coloured badge for a person's connection on a day: {grade, label,
+ * detail, title} from xn.activity.net net_day_badge. Hover for the figures.
+ */
+export class XnNetBadge extends Component {
+    static template = "xn_activity.NetBadge";
+    // Any value: null when there is no connection data (template checks).
+    static props = ["badge?"];
 }
 
 export const NET_QUALITIES = [
@@ -161,6 +175,7 @@ export class XnNetLegend extends Component {
 }
 
 const timelineComponents = {
+    XnNetBadge,
     XnTimelineAxis,
     XnTimelineBar,
     XnTimelineLegend,

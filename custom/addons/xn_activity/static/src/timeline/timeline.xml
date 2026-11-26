@@ -11,6 +11,13 @@
         </div>
     </t>
 
+    <t t-name="xn_activity.NetBadge">
+        <span t-if="props.badge" class="o_xn_net_badge_wrap" t-att-title="props.badge.title">
+            <span t-att-class="'o_xn_net_badge o_xn_netb_' + props.badge.grade" t-esc="props.badge.label"/>
+            <span t-if="props.badge.detail" class="o_xn_net_badge_detail" t-esc="props.badge.detail"/>
+        </span>
+    </t>
+
     <t t-name="xn_activity.TimelineBar">
         <div class="o_xn_tl_bar">
             <t t-foreach="gridlines" t-as="g" t-key="g.m">
@@ -69,7 +76,13 @@
                 <XnTimelineLegend states="state.states"/>
                 <t t-if="state.day.net.length">
                     <XnNetLegend/>
-                    <div class="small text-muted o_xn_net_summary" t-esc="state.day.net_summary"/>
+                    <div class="o_xn_net_summary small text-muted">
+                        <span class="me-2">Connection today:</span>
+                        <XnNetBadge badge="state.day.net_badge"/>
+                        <span t-if="state.day.net_badge and state.day.net_badge.diagnosis_label"
+                              class="ms-2" t-esc="state.day.net_badge.diagnosis_label"/>
+                        <div t-esc="state.day.net_summary"/>
+                    </div>
                 </t>
             </t>
             <t t-else="">
@@ -120,7 +133,7 @@
                         <div class="o_xn_tl_track">
                             <XnTimelineAxis lo="bounds.lo" hi="bounds.hi"/>
                         </div>
-                        <div class="o_xn_tl_totals text-muted small">Screen / Productive</div>
+                        <div class="o_xn_tl_totals text-muted small">Screen / Productive<div t-if="hasNet">Connection</div></div>
                     </div>
                     <t t-foreach="rows" t-as="row" t-key="row.id">
                         <div class="o_xn_tl_row">
@@ -133,11 +146,12 @@
                             </div>
                             <div class="o_xn_tl_track">
                                 <XnTimelineBar slots="row.slots" lo="bounds.lo" hi="bounds.hi" labels="labels"/>
-                                <XnNetStrip t-if="row.net.length" net="row.net" lo="bounds.lo" hi="bounds.hi"/>
+                                <XnNetStrip t-if="row.net_hourly.length" net="row.net_hourly" lo="bounds.lo" hi="bounds.hi"/>
                             </div>
                             <div class="o_xn_tl_totals">
                                 <span t-esc="row.screen"/> / <strong t-esc="row.productive"/>
                                 <div t-att-class="'small o_xn_tl_status_' + row.status" t-esc="row.statusLabel"/>
+                                <div t-if="row.net_badge" class="mt-1"><XnNetBadge badge="row.net_badge"/></div>
                             </div>
                         </div>
                     </t>

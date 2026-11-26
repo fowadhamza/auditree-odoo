@@ -14,6 +14,8 @@ from collections import defaultdict
 
 from odoo import models, fields, api, _
 
+from .activity_net import net_day_badge
+
 # Order matters: the client draws the legend in this order.
 TIMELINE_STATES = [
     ('productive', 'Productive'),
@@ -112,7 +114,11 @@ class XnActivityDayTimeline(models.Model):
                 'time_off': day.time_off or '',
                 'note': day.note or '',
                 'slots': slots,
+                # 5-minute detail (day form), hourly blocks (team views) and
+                # one badge for the day.
                 'net': Net._xn_strip(day_net),
+                'net_hourly': Net._xn_strip_hourly(day_net),
+                'net_badge': net_day_badge(day_net),
                 'net_summary': Net._xn_summary(day_net),
             })
         return out

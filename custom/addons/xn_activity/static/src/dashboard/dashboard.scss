@@ -353,7 +353,7 @@ $xn-dash-line: #e1e5ea;
     // Today
     .o_xn_dash_today {
         display: grid;
-        grid-template-columns: minmax(110px, 180px) minmax(0, 1fr);
+        grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) minmax(130px, 170px);
         gap: 6px 14px;
         align-items: center;
     }
@@ -362,6 +362,14 @@ $xn-dash-line: #e1e5ea;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    .o_xn_dash_today_head {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: $text-muted;
     }
 
     // Laptops
@@ -443,6 +451,10 @@ $xn-dash-line: #e1e5ea;
 
         .o_xn_dash_today {
             grid-template-columns: minmax(0, 1fr);
+        }
+
+        .o_xn_dash_today_head {
+            display: none;
         }
     }
 }

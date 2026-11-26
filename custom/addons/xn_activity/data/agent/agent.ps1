@@ -3,8 +3,9 @@
 # whether the user is active, idle or locked and which program is in front
 # (process name only). Every 5 minutes it sends the totals to Odoo.
 # It also checks the connection every 5 minutes: wired / Wi-Fi / mobile,
-# whether Windows treats it as metered, Wi-Fi signal bars, and how long a
-# connection to our server and to Microsoft 365 takes; and, a few times an
+# whether Windows treats it as metered, Wi-Fi signal bars, how long a
+# connection to our server and to Microsoft 365 takes (three tries each),
+# and a ping to the router (Wi-Fi or internet line?); and, a few times an
 # hour while the user is active on a non-metered connection, how fast a small
 # file downloads from our own server. No network names or addresses.
 # Nothing else is collected: no window titles, URLs, keystrokes or screens.
@@ -237,17 +238,65 @@ function Measure-Speed([string]$url) {
     } catch { return $null } finally { if ($resp) { $resp.Close() } }
 }
 
+function Measure-Steady([string]$hostName) {
+    # Three connect times a moment apart: the middle one (one sample is
+    # noisy on Wi-Fi) and the spread between them (jitter, what calls feel).
+    $ms = @()
+    for ($i = 0; $i -lt 3; $i++) {
+        $v = Measure-Connect $hostName
+        if ($null -ne $v) { $ms += $v }
+        if ($i -lt 2) { Start-Milliseconds 150 }
+    }
+    if ($ms.Count -eq 0) { return @{ ms = $null; jitter = $null } }
+    $sorted = @($ms | Sort-Object)
+    return @{ ms = [int]$sorted[[int][Math]::Floor(($sorted.Count - 1) / 2)]; jitter = [int]($sorted[-1] - $sorted[0]) }
+}
+
+function Start-Milliseconds([int]$n) { Start-Sleep -Milliseconds $n }
+
+function Measure-Gateway {
+    # Ping the router (default gateway) three times: slow or lost pings to
+    # the router mean the Wi-Fi or local network, not the internet line.
+    $out = @{ ms = $null; loss = $null }
+    try {
+        $gw = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction Stop |
+            Sort-Object { $_.RouteMetric + $_.InterfaceMetric } | Select-Object -First 1 -ExpandProperty NextHop
+        if (-not $gw -or $gw -eq '0.0.0.0') { return $out }
+        $ping = New-Object Net.NetworkInformation.Ping
+        $ms = @(); $lost = 0
+        for ($i = 0; $i -lt 3; $i++) {
+            try {
+                $r = $ping.Send($gw, 1000)
+                if ($r.Status -eq 'Success') { $ms += [int]$r.RoundtripTime } else { $lost++ }
+            } catch { $lost++ }
+        }
+        $out.loss = $lost
+        if ($ms.Count -gt 0) {
+            $sorted = @($ms | Sort-Object)
+            $out.ms = [int]$sorted[[int][Math]::Floor(($sorted.Count - 1) / 2)]
+        }
+    } catch { }
+    return $out
+}
+
 function New-NetRecord {
-    return @{ type = $null; metered = $false; bars = $null; rtt = $null; m365 = $null; mbps = $null; ok = 0; fail = 0; checked = $false }
+    return @{ type = $null; metered = $false; bars = $null; rtt = $null; rtt_j = $null; m365 = $null
+              gw = $null; gw_loss = $null; mbps = $null; ok = 0; fail = 0; checked = $false }
 }
 
 function Update-Net {
-    # Fill the current slot's record: connection type and response times.
+    # Fill the current slot's record: connection type, response times (the
+    # middle of three, plus jitter) and the router ping.
     $c = Get-Connection
     $script:Net.type = $c.type; $script:Net.metered = $c.metered; $script:Net.bars = $c.bars
     if ($c.type -ne 'none') {
-        $script:Net.rtt = Measure-Connect $ServerHost
-        $script:Net.m365 = Measure-Connect $M365Host
+        $s = Measure-Steady $ServerHost
+        $script:Net.rtt = $s.ms; $script:Net.rtt_j = $s.jitter
+        $script:Net.m365 = (Measure-Steady $M365Host).ms
+        if ($c.type -eq 'wifi' -or $c.type -eq 'wired') {
+            $g = Measure-Gateway
+            $script:Net.gw = $g.ms; $script:Net.gw_loss = $g.loss
+        }
     }
     $script:Net.checked = $true
 }
@@ -360,7 +409,8 @@ function Close-NetSlot([datetime]$slotStart) {
     if ($r.checked -or $r.ok -or $r.fail) {
         [void]$NetQueue.Add([pscustomobject]@{
             start = Format-Start $slotStart; type = $r.type; metered = $r.metered
-            bars = $r.bars; rtt = $r.rtt; m365 = $r.m365; mbps = $r.mbps
+            bars = $r.bars; rtt = $r.rtt; rtt_j = $r.rtt_j; m365 = $r.m365
+            gw = $r.gw; gw_loss = $r.gw_loss; mbps = $r.mbps
             ok = $r.ok; fail = $r.fail
         })
     }

@@ -3,13 +3,18 @@
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File install.ps1
 #   powershell.exe -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Uninstall
 # Running it again updates in place. Exit code 0 = success, 1 = failure.
+# From 1.4 it also installs a SYSTEM updater task, so later versions arrive
+# from Odoo by themselves (Agent Setup > Automatic Agent Updates).
 param([switch]$Uninstall)
 
 $ErrorActionPreference = 'Stop'
-$AppDir   = Join-Path $env:ProgramData 'XnActivity'
-$Agent    = Join-Path $AppDir 'agent.ps1'
-$TaskName = 'Auditree Activity Agent'
-$AgentB64 = '__AGENT_B64__'
+$AppDir      = Join-Path $env:ProgramData 'XnActivity'
+$Agent       = Join-Path $AppDir 'agent.ps1'
+$Updater     = Join-Path $AppDir 'updater.ps1'
+$TaskName    = 'Auditree Activity Agent'
+$UpdaterTask = 'Auditree Activity Updater'
+$AgentB64    = '__AGENT_B64__'
+$UpdaterB64  = '__UPDATER_B64__'
 
 function Stop-Agents {
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
@@ -19,6 +24,7 @@ function Stop-Agents {
 
 try {
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
+    Unregister-ScheduledTask -TaskName $UpdaterTask -Confirm:$false -ErrorAction SilentlyContinue
     Stop-Agents
 
     if ($Uninstall) {
@@ -29,6 +35,7 @@ try {
 
     if (-not (Test-Path $AppDir)) { New-Item -ItemType Directory -Path $AppDir | Out-Null }
     [IO.File]::WriteAllBytes($Agent, [Convert]::FromBase64String($AgentB64))
+    [IO.File]::WriteAllBytes($Updater, [Convert]::FromBase64String($UpdaterB64))
 
     # SYSTEM and Administrators full control; Users read and execute only.
     & icacls.exe $AppDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
@@ -48,6 +55,19 @@ try {
         -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
     Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($atLogon, $every15) `
         -Principal $principal -Settings $settings -Description 'Reports active/idle time to Odoo (xn_activity).' | Out-Null
+
+    # Updater: SYSTEM, daily at a random time 10:00-16:00 and 10 minutes
+    # after start-up. It only installs what our server offers (see updater.ps1).
+    $uArgs = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Updater`""
+    $uAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $uArgs
+    $daily = New-ScheduledTaskTrigger -Daily -At '10:00' -RandomDelay (New-TimeSpan -Hours 6)
+    $boot = New-ScheduledTaskTrigger -AtStartup
+    $boot.Delay = 'PT10M'
+    $uPrincipal = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest
+    $uSettings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 30) `
+        -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    Register-ScheduledTask -TaskName $UpdaterTask -Action $uAction -Trigger @($daily, $boot) `
+        -Principal $uPrincipal -Settings $uSettings -Description 'Installs newer Auditree activity agents from Odoo (xn_activity).' | Out-Null
 
     # Start it now for whoever is signed in; otherwise it starts at next logon.
     try { Start-ScheduledTask -TaskName $TaskName } catch { }

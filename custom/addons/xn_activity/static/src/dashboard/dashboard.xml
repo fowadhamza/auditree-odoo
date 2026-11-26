@@ -184,12 +184,14 @@
                                 <div class="o_xn_dash_today">
                                     <span/>
                                     <XnTimelineAxis lo="today.bounds.lo" hi="today.bounds.hi"/>
+                                    <span class="o_xn_dash_today_head"><t t-if="today.hasNet">Connection today</t></span>
                                     <t t-foreach="today.days" t-as="row" t-key="row.id">
                                         <a href="#" class="o_xn_dash_today_name" t-on-click.prevent="() => this.openDay(row.id)" t-esc="row.label"/>
                                         <div>
                                             <XnTimelineBar slots="row.slots" lo="today.bounds.lo" hi="today.bounds.hi" labels="today.labels"/>
-                                            <XnNetStrip t-if="row.net.length" net="row.net" lo="today.bounds.lo" hi="today.bounds.hi"/>
+                                            <XnNetStrip t-if="row.net_hourly.length" net="row.net_hourly" lo="today.bounds.lo" hi="today.bounds.hi"/>
                                         </div>
+                                        <div class="o_xn_dash_today_badge"><XnNetBadge t-if="row.net_badge" badge="row.net_badge"/></div>
                                     </t>
                                 </div>
                             </t>

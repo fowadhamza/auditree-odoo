@@ -23,11 +23,19 @@ DEFAULTS = {
     # else. 0 tests per hour turns the speed test off.
     'speed_test_url': 'https://storage.googleapis.com/auditree-agent-speedtest/speedtest-2mb.bin',
     'speed_tests_per_hour': 2,
+    # Agent 1.4+: the SYSTEM updater task fetches a newer installer from
+    # /xn_activity/update. Pilot computers: comma-separated names; when set,
+    # only those update (try a version on one laptop first).
+    'auto_update': True,
+    'update_pilot': '',
+    # Daily "poor connection" alert and company-wide outage alerts, to
+    # Laptop Alerts To (else the digest recipients).
+    'net_alerts': True,
 }
 
 MIN_RETENTION_DAYS = 7
 MAX_SPEED_TESTS_PER_HOUR = 4
-AGENT_VERSION = '1.3'
+AGENT_VERSION = '1.4'
 
 
 def _num(value, default, cast):

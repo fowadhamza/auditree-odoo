@@ -33,6 +33,12 @@
                         <group string="Connection Check (agent 1.3+)">
                             <field name="speed_tests_per_hour"/>
                             <field name="speed_test_url" invisible="not speed_tests_per_hour"/>
+                            <field name="net_alerts"/>
+                        </group>
+                        <group string="Agent Updates (agent 1.4+)">
+                            <field name="auto_update"/>
+                            <field name="update_pilot" invisible="not auto_update"
+                                   placeholder="Empty: every laptop"/>
                         </group>
                     </group>
                 </sheet>

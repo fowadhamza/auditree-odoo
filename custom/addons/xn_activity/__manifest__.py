@@ -26,7 +26,7 @@ stores the 5-minute slots and a daily summary per person.
 No titles, URLs, network names, IP addresses, keystrokes or screenshots are
 collected. See README.md.
     """,
-    "version": "17.0.1.8.0",
+    "version": "17.0.1.9.0",
     "category": "Human Resources",
     "author": "Auditree",
     "license": "LGPL-3",
