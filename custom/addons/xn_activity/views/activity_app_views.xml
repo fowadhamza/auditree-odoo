@@ -8,7 +8,7 @@
                   decoration-muted="category == 'unclassified'">
                 <field name="name" readonly="1"/>
                 <field name="friendly_name"/>
-                <field name="category" widget="badge"
+                <field name="category"
                        decoration-success="category == 'productive'"
                        decoration-danger="category == 'unproductive'"
                        decoration-info="category == 'neutral'"/>
