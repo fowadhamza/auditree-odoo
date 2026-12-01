@@ -35,7 +35,7 @@ DEFAULTS = {
 
 MIN_RETENTION_DAYS = 7
 MAX_SPEED_TESTS_PER_HOUR = 4
-AGENT_VERSION = '1.4'
+AGENT_VERSION = '1.4.1'
 
 
 def _num(value, default, cast):
