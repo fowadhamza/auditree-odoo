@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="survey_fill_form_start" inherit_id="survey.survey_fill_form_start">
+        <xpath expr="//div[hasclass('mb32')]/div[1]" position="after">
+            <div t-if="survey.xn_anonymous and not answer.test_entry" class="alert alert-info" role="status">
+                <strong>This survey is anonymous.</strong>
+                Your name and email are not saved with your answers. If you were invited,
+                the organiser can see that you have responded, but not what you answered.
+            </div>
+        </xpath>
+    </template>
+
+    <!-- One answer per invitation: nothing to take again. -->
+    <template id="survey_button_retake" inherit_id="survey.survey_button_retake">
+        <xpath expr="//t[@t-if='not answer.scoring_success and not answer.is_session_answer']" position="attributes">
+            <attribute name="t-if">not answer.scoring_success and not answer.is_session_answer and (not survey.xn_anonymous or answer.test_entry)</attribute>
+        </xpath>
+    </template>
+
+    <template id="survey_anonymous_submitted" name="Survey: anonymous survey already submitted">
+        <t t-call="survey.layout">
+            <div class="wrap">
+                <div class="container">
+                    <div class="jumbotron mt32">
+                        <h1><span t-field="survey.title"/></h1>
+                        <p>This link has already been used. If you have submitted the survey, your
+                        answers are recorded. They are anonymous, so they cannot be shown or
+                        changed afterwards.</p>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

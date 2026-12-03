@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lowest Surveys role: sees only their own invitations in My Surveys.
+         Every internal user has it (implied by Internal User), so new
+         employees get it without anyone ticking a box. -->
+    <record id="group_xn_survey_respondent" model="res.groups">
+        <field name="name">Respondent</field>
+        <field name="category_id" ref="base.module_category_marketing_surveys"/>
+        <field name="comment">Sees and fills only the surveys assigned to them. No access to survey settings, participants or results.</field>
+    </record>
+
+    <record id="base.group_user" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_xn_survey_respondent'))]"/>
+    </record>
+
+    <!-- Makes the Surveys selector on the user form read
+         Respondent / User / Administrator. -->
+    <record id="survey.group_survey_user" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_xn_survey_respondent'))]"/>
+    </record>
+
+    <!-- hr_recruitment_survey makes every Interviewer a Surveys / User, which
+         reads every survey and every response. xn_recruitment puts each panel
+         member in Interviewer, and Recruitment Officer/Manager imply
+         Interviewer. Interview surveys on jobs are not used here, so the link
+         is cut: survey rights come only from Surveys / User or Administrator
+         given explicitly. -->
+    <record id="hr_recruitment.group_hr_recruitment_interviewer" model="res.groups">
+        <field name="implied_ids" eval="[Command.unlink(ref('survey.group_survey_user'))]"/>
+    </record>
+
+    <!-- Rules are OR-ed across a user's groups, so Surveys / User and
+         Administrator still see everything through their own rules. -->
+    <record id="survey_user_input_rule_xn_respondent" model="ir.rule">
+        <field name="name">Survey user input: respondent: own invitations only</field>
+        <field name="model_id" ref="survey.model_survey_user_input"/>
+        <field name="domain_force">[('partner_id', '=', user.partner_id.id), ('test_entry', '=', False)]</field>
+        <field name="groups" eval="[Command.link(ref('group_xn_survey_respondent'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+</odoo>

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_survey_survey_form_xn_access" model="ir.ui.view">
+        <field name="name">survey.survey.form.xn.access</field>
+        <field name="model">survey.survey</field>
+        <field name="inherit_id" ref="survey.survey_survey_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='participants']/field[@name='users_login_required']" position="after">
+                <field name="xn_anonymous" invisible="survey_type == 'live_session' or certification"/>
+                <field name="xn_hide_sender"/>
+            </xpath>
+            <xpath expr="//label[@for='is_attempts_limited']" position="attributes">
+                <attribute name="invisible">xn_anonymous or survey_type == 'live_session' or access_mode == 'public' and not users_login_required</attribute>
+            </xpath>
+            <xpath expr="//label[@for='is_attempts_limited']/following-sibling::div[1]" position="attributes">
+                <attribute name="invisible">xn_anonymous or survey_type == 'live_session' or access_mode == 'public' and not users_login_required</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_start_session']" position="attributes">
+                <attribute name="invisible">xn_anonymous or session_state or not active or certification or survey_type in ('survey', 'assessment')</attribute>
+            </xpath>
+            <!-- People can be invited to a public survey too; stock hides this
+                 button there because the two counts would be the same. -->
+            <xpath expr="//button[@name='action_survey_user_input']" position="attributes">
+                <attribute name="invisible">access_mode == 'public' and not (xn_anonymous and answer_count)</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_survey_user_input_form_xn_access" model="ir.ui.view">
+        <field name="name">survey.user_input.form.xn.access</field>
+        <field name="model">survey.user_input</field>
+        <field name="inherit_id" ref="survey.survey_user_input_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_print_answers']" position="attributes">
+                <attribute name="invisible">state != 'done' or xn_is_invitation</attribute>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="xn_is_invitation" invisible="1"/>
+                <field name="xn_anonymous" invisible="1"/>
+                <div class="alert alert-info mb-0" role="status" invisible="not xn_is_invitation">
+                    Invitation to an anonymous survey. It shows whether this person has responded;
+                    the answers are kept separately, without names.
+                </div>
+                <div class="alert alert-info mb-0" role="status"
+                     invisible="not xn_anonymous or xn_is_invitation or test_entry">
+                    Anonymous answer: no name, email or time of day is stored.
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='page_answers']" position="attributes">
+                <attribute name="invisible">xn_is_invitation</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_survey_user_input_search_xn_access" model="ir.ui.view">
+        <field name="name">survey.user_input.search.xn.access</field>
+        <field name="model">survey.user_input</field>
+        <field name="inherit_id" ref="survey.survey_user_input_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='not_test']" position="after">
+                <separator/>
+                <filter string="Anonymous: Invitations" name="xn_invitations" domain="[('xn_is_invitation', '=', True)]"/>
+                <filter string="Answers Only" name="xn_answers" domain="[('xn_is_invitation', '=', False)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

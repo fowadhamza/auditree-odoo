@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- My Surveys: only survey.user_input fields of the user's own
+         invitations. Nothing here reads survey.survey, which respondents
+         cannot access. -->
+    <record id="view_survey_user_input_kanban_xn_my" model="ir.ui.view">
+        <field name="name">survey.user_input.kanban.xn.my</field>
+        <field name="model">survey.user_input</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <kanban create="false" edit="false" delete="false" group_create="false"
+                    records_draggable="false" action="action_xn_open_survey" type="object">
+                <field name="xn_survey_title"/>
+                <field name="xn_survey_description"/>
+                <field name="state"/>
+                <field name="deadline"/>
+                <field name="end_datetime"/>
+                <field name="xn_is_expired"/>
+                <field name="xn_anonymous"/>
+                <field name="xn_is_invitation"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start">
+                                <strong class="fs-5"><field name="xn_survey_title"/></strong>
+                                <span t-if="record.xn_is_expired.raw_value" class="badge text-bg-secondary">Expired</span>
+                                <span t-elif="record.state.raw_value == 'done'" class="badge text-bg-success">Completed</span>
+                                <span t-elif="record.state.raw_value == 'in_progress'" class="badge text-bg-warning">In Progress</span>
+                                <span t-else="" class="badge text-bg-info">To Do</span>
+                            </div>
+                            <div class="text-muted small mt-2">
+                                <div t-if="record.xn_anonymous.raw_value"><i class="fa fa-user-secret" title="Anonymous"/> Anonymous</div>
+                                <div t-if="record.deadline.raw_value">Due: <field name="deadline"/></div>
+                                <div t-if="record.end_datetime.raw_value">Submitted: <field name="end_datetime"/></div>
+                            </div>
+                            <div class="mt-3" t-if="!record.xn_is_expired.raw_value and !(record.xn_is_invitation.raw_value and record.state.raw_value == 'done')">
+                                <button name="action_xn_open_survey" type="object" class="btn btn-sm btn-primary">
+                                    <t t-if="record.state.raw_value == 'done'">Review my answers</t>
+                                    <t t-elif="record.state.raw_value == 'in_progress'">Continue</t>
+                                    <t t-else="">Start</t>
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_survey_user_input_tree_xn_my" model="ir.ui.view">
+        <field name="name">survey.user_input.tree.xn.my</field>
+        <field name="model">survey.user_input</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <tree create="false" edit="false" delete="false">
+                <field name="xn_survey_title"/>
+                <field name="create_date" string="Assigned On"/>
+                <field name="deadline" optional="show"/>
+                <field name="end_datetime" string="Submitted On" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-warning="state == 'in_progress'"
+                       decoration-info="state == 'new'"/>
+                <field name="xn_is_expired" column_invisible="1"/>
+                <field name="xn_is_invitation" column_invisible="1"/>
+                <field name="xn_anonymous" string="Anonymous" optional="show"/>
+                <button name="action_xn_open_survey" type="object" string="Open"
+                        icon="fa-external-link" invisible="xn_is_expired or (xn_is_invitation and state == 'done')"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_survey_user_input_search_xn_my" model="ir.ui.view">
+        <field name="name">survey.user_input.search.xn.my</field>
+        <field name="model">survey.user_input</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="xn_survey_title"/>
+                <filter name="todo" string="To Do" domain="[('state', '!=', 'done')]"/>
+                <filter name="done" string="Completed" domain="[('state', '=', 'done')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_xn_my_surveys" model="ir.actions.act_window">
+        <field name="name">My Surveys</field>
+        <field name="res_model">survey.user_input</field>
+        <field name="view_mode">kanban,tree</field>
+        <field name="domain">[('partner_id.user_ids', 'in', [uid]), ('test_entry', '=', False)]</field>
+        <field name="context">{'search_default_todo': 1, 'create': False}</field>
+        <field name="search_view_id" ref="view_survey_user_input_search_xn_my"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('view_survey_user_input_kanban_xn_my')}),
+            Command.create({'view_mode': 'tree', 'view_id': ref('view_survey_user_input_tree_xn_my')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No surveys waiting for you</p>
+            <p>Surveys and forms you are asked to fill in will appear here.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_xn_my_surveys"
+              name="My Surveys"
+              action="action_xn_my_surveys"
+              groups="group_xn_survey_respondent"
+              web_icon="survey,static/description/icon.png"
+              sequence="131"/>
+</odoo>
