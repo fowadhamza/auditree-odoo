@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_xn_poll,xn_poll,model_xn_poll,group_xn_partner_poll,1,1,1,1
+access_xn_poll_option,xn_poll_option,model_xn_poll_option,group_xn_partner_poll,1,1,1,1
+access_xn_poll_vote,xn_poll_vote,model_xn_poll_vote,group_xn_partner_poll,1,0,0,0
