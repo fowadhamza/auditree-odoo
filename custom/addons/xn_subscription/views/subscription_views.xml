@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_xn_subscription_tree" model="ir.ui.view">
+        <field name="name">xn.subscription.tree</field>
+        <field name="model">xn.subscription</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="state == 'inactive'"
+                  decoration-danger="state == 'active' and next_renewal_date and days_left &lt; 0"
+                  decoration-warning="state == 'active' and next_renewal_date and days_left &gt;= 0 and days_left &lt;= 7">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_currency_id" column_invisible="1"/>
+                <field name="name" width="260px"/>
+                <field name="vendor_id" optional="hide"/>
+                <field name="department_id"/>
+                <field name="responsible_id" widget="many2one_avatar_user"/>
+                <field name="cycle"/>
+                <field name="next_renewal_date"/>
+                <field name="days_left" string="Days Left" invisible="not next_renewal_date or state == 'inactive'"/>
+                <field name="auto_renew" optional="hide"/>
+                <field name="cycle_amount"/>
+                <field name="monthly_cost" sum="Total"/>
+                <field name="seats_purchased" string="Seats" optional="show" invisible="not seats_purchased"/>
+                <field name="seats_available" optional="show" invisible="not seats_purchased"
+                       decoration-danger="seats_available &lt; 0"/>
+                <field name="activity_ids" widget="list_activity" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_xn_subscription_form" model="ir.ui.view">
+        <field name="name">xn.subscription.form</field>
+        <field name="model">xn.subscription</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_record_payment" type="object" string="Record Payment"
+                            class="btn-primary" invisible="state != 'active' or not id"/>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_seats" type="object" class="oe_stat_button" icon="fa-users"
+                                invisible="not id">
+                            <field name="seats_used" widget="statinfo" string="Seats Assigned"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="alert alert-warning" role="alert" invisible="not seats_purchased or seats_available &gt;= 0">
+                        More seats are assigned than purchased. Check the seat list, or the number on the latest invoice.
+                    </div>
+                    <field name="active" invisible="1"/>
+                    <field name="can_manage" invisible="1"/>
+                    <field name="company_currency_id" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Microsoft 365 Business Premium"/></h1>
+                    </div>
+                    <group>
+                        <group string="Ownership">
+                            <field name="kind" readonly="not can_manage"/>
+                            <field name="vendor_id"/>
+                            <field name="department_id" options="{'no_create': True}" readonly="not can_manage"/>
+                            <field name="responsible_id" widget="many2one_avatar_user" options="{'no_create': True}" readonly="not can_manage"/>
+                            <field name="login_url" widget="url"/>
+                            <field name="account_email"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Renewal">
+                            <field name="cycle"/>
+                            <field name="next_renewal_date"/>
+                            <field name="auto_renew"/>
+                            <field name="term_end_date"/>
+                            <field name="start_date"/>
+                            <field name="reminder_days"/>
+                        </group>
+                        <group string="Cost">
+                            <field name="pricing"/>
+                            <field name="currency_id"/>
+                            <field name="price" invisible="pricing == 'usage'"/>
+                            <field name="cycle_amount"/>
+                            <field name="monthly_cost"/>
+                        </group>
+                        <group string="Seats">
+                            <field name="seats_purchased"/>
+                            <field name="seats_available" invisible="not seats_purchased"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Payments" name="payments">
+                            <field name="payment_ids" readonly="1">
+                                <tree>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="company_currency_id" column_invisible="1"/>
+                                    <field name="date"/>
+                                    <field name="is_renewal"/>
+                                    <field name="renewal_date"/>
+                                    <field name="seats" optional="hide"/>
+                                    <field name="amount"/>
+                                    <field name="amount_company"/>
+                                    <field name="invoice_number"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note" placeholder="Do not store passwords, card or bank details here."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_xn_subscription_pivot" model="ir.ui.view">
+        <field name="name">xn.subscription.pivot</field>
+        <field name="model">xn.subscription</field>
+        <field name="arch" type="xml">
+            <pivot string="Monthly Cost">
+                <field name="department_id" type="row"/>
+                <field name="kind" type="col"/>
+                <field name="monthly_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_xn_subscription_calendar" model="ir.ui.view">
+        <field name="name">xn.subscription.calendar</field>
+        <field name="model">xn.subscription</field>
+        <field name="arch" type="xml">
+            <calendar date_start="next_renewal_date" color="responsible_id" mode="month" create="false" quick_create="0">
+                <field name="responsible_id"/>
+                <field name="department_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_xn_subscription_search" model="ir.ui.view">
+        <field name="name">xn.subscription.search</field>
+        <field name="model">xn.subscription</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="department_id"/>
+                <field name="responsible_id"/>
+                <filter name="mine" string="Mine" domain="[('responsible_id', '=', uid)]"/>
+                <separator/>
+                <filter name="is_active" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="is_inactive" string="Not Active" domain="[('state', '=', 'inactive')]"/>
+                <separator/>
+                <filter name="late" string="Renewal Not Recorded"
+                        domain="[('state', '=', 'active'), ('next_renewal_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="due_30" string="Due in 30 Days"
+                        domain="[('state', '=', 'active'), ('next_renewal_date', '&lt;=', (context_today() + relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="over_assigned" string="More Seats Assigned than Purchased"
+                        domain="[('seats_purchased', '&gt;', 0), ('seats_available', '&lt;', 0)]"/>
+                <filter name="no_owner" string="Nobody Responsible" domain="[('responsible_id', '=', False)]"/>
+                <filter name="no_department" string="No Department" domain="[('department_id', '=', False)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_kind" string="Type" context="{'group_by': 'kind'}"/>
+                    <filter name="group_responsible" string="Responsible" context="{'group_by': 'responsible_id'}"/>
+                    <filter name="group_renewal" string="Renewal Month" context="{'group_by': 'next_renewal_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_xn_subscription_all" model="ir.actions.act_window">
+        <field name="name">All by Department</field>
+        <field name="res_model">xn.subscription</field>
+        <field name="view_mode">tree,form,calendar,pivot,activity</field>
+        <field name="context">{'search_default_is_active': 1, 'search_default_group_department': 1, 'search_default_group_kind': 1}</field>
+    </record>
+
+    <record id="action_xn_subscription" model="ir.actions.act_window">
+        <field name="name">Subscriptions and Licences</field>
+        <field name="res_model">xn.subscription</field>
+        <field name="view_mode">tree,form,calendar,pivot,activity</field>
+        <field name="domain">[('kind', '=', 'subscription')]</field>
+        <field name="context">{'default_kind': 'subscription', 'search_default_is_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No subscriptions yet</p>
+            <p>You see the subscriptions you are responsible for. Managers see all of them.</p>
+        </field>
+    </record>
+
+    <record id="action_xn_subscription_bill" model="ir.actions.act_window">
+        <field name="name">Recurring Bills</field>
+        <field name="res_model">xn.subscription</field>
+        <field name="view_mode">tree,form,calendar,pivot,activity</field>
+        <field name="domain">[('kind', '=', 'bill')]</field>
+        <field name="context">{'default_kind': 'bill', 'search_default_is_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No recurring bills yet</p>
+            <p>Rent, electricity, internet and other costs that repeat.</p>
+        </field>
+    </record>
+</odoo>

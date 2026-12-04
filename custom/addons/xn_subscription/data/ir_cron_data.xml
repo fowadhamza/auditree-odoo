@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- 03:30 UTC = 09:00 IST. Sends real email. -->
+    <record id="ir_cron_xn_subscription_reminders" model="ir.cron">
+        <field name="name">Subscriptions: renewal reminders</field>
+        <field name="model_id" ref="model_xn_subscription"/>
+        <field name="state">code</field>
+        <field name="code">model._xn_cron_reminders()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+        <field name="doall" eval="False"/>
+        <field name="nextcall" eval="(DateTime.now() + timedelta(days=1)).strftime('%Y-%m-%d 03:30:00')"/>
+    </record>
+</odoo>
