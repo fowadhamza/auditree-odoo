@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Lowest Surveys role: sees only their own invitations in My Surveys.
+    <!-- Lowest Surveys role: sees only their own invitations in Surveys to Fill.
          Every internal user has it (implied by Internal User), so new
          employees get it without anyone ticking a box. -->
     <record id="group_xn_survey_respondent" model="res.groups">

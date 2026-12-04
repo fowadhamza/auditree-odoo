@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- My Surveys: only survey.user_input fields of the user's own
+    <!-- Surveys to Fill: only survey.user_input fields of the user's own
          invitations. Nothing here reads survey.survey, which respondents
          cannot access. -->
     <record id="view_survey_user_input_kanban_xn_my" model="ir.ui.view">
@@ -84,7 +84,7 @@
     </record>
 
     <record id="action_xn_my_surveys" model="ir.actions.act_window">
-        <field name="name">My Surveys</field>
+        <field name="name">Surveys to Fill</field>
         <field name="res_model">survey.user_input</field>
         <field name="view_mode">kanban,tree</field>
         <field name="domain">[('partner_id.user_ids', 'in', [uid]), ('test_entry', '=', False)]</field>
@@ -100,9 +100,9 @@
     </record>
 
     <menuitem id="menu_xn_my_surveys"
-              name="My Surveys"
+              name="Surveys to Fill"
               action="action_xn_my_surveys"
               groups="group_xn_survey_respondent"
-              web_icon="survey,static/description/icon.png"
+              web_icon="xn_survey_access,static/description/icon.png"
               sequence="131"/>
 </odoo>

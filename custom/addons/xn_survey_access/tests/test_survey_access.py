@@ -3,7 +3,7 @@ import json
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests import HttpCase, new_test_user, tagged
+from odoo.tests import Form, HttpCase, new_test_user, tagged
 from odoo.tools import mute_logger
 
 
@@ -207,6 +207,43 @@ class TestSurveyAccess(HttpCase):
         self._fill(survey, token)
         self.assertEqual(self._inputs(survey)[1], answer)
         self.assertEqual((answer.state, answer.email), ('done', 'ann@example.com'))
+
+    def test_invitation_message(self):
+        survey = self._survey()
+        context = survey.with_user(self.hr).action_send_survey()['context']
+        Wizard = self.env['survey.invite'].with_user(self.hr).with_context(context)
+        form = Form(Wizard)
+        self.assertEqual(form.subject, 'Please fill in our survey')
+        form.partner_ids.add(self.ann.partner_id)
+        wizard = form.save()
+        last = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id
+        wizard.action_invite()
+        mail = self.env['mail.mail'].sudo().search([('id', '>', last)])
+        token = self._inputs(survey)[1].access_token
+        self.assertEqual(mail.body_html.count(token), 1)
+        self.assertIn(self.ann.name, mail.body_html)
+        self.assertIn('Manager feedback', mail.body_html)
+        for unwanted in ('ertification', 'respond by', '[Name]', '[Survey title]'):
+            self.assertNotIn(unwanted, mail.body_html)
+
+        # HR's own text without the button, and a deadline in the standard one.
+        form = Form(Wizard)
+        form.partner_ids.add(self.bob.partner_id)
+        form.body = '<p>Our own words</p>'
+        form.save().action_invite()
+        mail = self.env['mail.mail'].sudo().search([('id', '>', mail.id)])
+        self.assertIn('Our own words', mail.body_html)
+        self.assertIn('Start Survey', mail.body_html)
+        answer = self._inputs(survey)[1].filtered(lambda i: i.partner_id == self.bob.partner_id)
+        self.assertIn(answer.access_token, mail.body_html)
+
+        form = Form(Wizard)
+        form.partner_ids.add(self.hr.partner_id)
+        form.deadline = '2030-05-17 10:00:00'
+        form.save().action_invite()
+        mail = self.env['mail.mail'].sudo().search([('id', '>', mail.id)])
+        self.assertIn('respond by', mail.body_html)
+        self.assertIn('2030', mail.body_html)
 
     @mute_logger('odoo.addons.base.models.ir_model', 'odoo.addons.base.models.ir_rule')
     def test_respondent_restricted(self):
