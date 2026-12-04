@@ -60,6 +60,14 @@ class SurveySurvey(models.Model):
             raise UserError(_("An anonymous survey cannot be run as a live session."))
         return super().action_start_session()
 
+    def action_send_survey(self):
+        """Open Share with our own message; certifications keep the stock one."""
+        action = super().action_send_survey()
+        template = self.env.ref('xn_survey_access.mail_template_survey_invite', raise_if_not_found=False)
+        if template and not self.certification:
+            action['context']['default_template_id'] = template.id
+        return action
+
     # ------------------------------------------------------------
     # Creating invitations and answers
     # ------------------------------------------------------------

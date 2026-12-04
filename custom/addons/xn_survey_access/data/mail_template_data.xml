@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Share opens with this instead of the stock template, whose editor shows
+         the certification wording and the survey wording mixed together.
+         noupdate: HR may reword it. The text inside the t tags is only what the
+         editor displays; the real value goes into each email. -->
+    <record id="mail_template_survey_invite" model="mail.template">
+        <field name="name">Survey invitation</field>
+        <field name="model_id" ref="survey.model_survey_user_input"/>
+        <field name="subject">Please fill in our survey</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ (object.partner_id.email_formatted or object.email) }}</field>
+        <field name="description">Default message when HR shares a survey</field>
+        <field name="lang">{{ object.partner_id.lang }}</field>
+        <field name="auto_delete" eval="True"/>
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Dear <t t-out="object.partner_id.name or 'colleague'">[Name]</t>,</p>
+    <p>Please take a few minutes to fill in "<t t-out="object.survey_id.title or ''">[Survey title]</t>".</p>
+    <p style="margin: 16px 0px;">
+        <a t-att-href="object.get_start_url()" style="background-color: #263645; padding: 8px 16px; text-decoration: none; color: #ffffff; border-radius: 5px; font-size: 13px;">Start Survey</a>
+    </p>
+    <p t-if="object.deadline">Please respond by <t t-out="format_date(object.deadline) or ''">[Answer deadline, if set]</t>.</p>
+    <p>Thank you for your time.</p>
+</div>
+        </field>
+    </record>
+</odoo>

@@ -8,7 +8,7 @@ administrators.
 
 | Role | Who | Can |
 |---|---|---|
-| Respondent | every internal user (implied by Internal User) | My Surveys app: own invitations only, fill in / review own answers |
+| Respondent | every internal user (implied by Internal User) | Surveys to Fill app: own invitations only, fill in / review own answers |
 | User | survey owners | stock: create surveys, read all surveys and responses |
 | Administrator | survey admins | stock: everything |
 
@@ -18,7 +18,7 @@ form to everyone, invite the employees from Share.
 
 ## What a Respondent gets
 
-- **My Surveys** app: kanban/list of `survey.user_input` rows on their own
+- **Surveys to Fill** app: kanban/list of `survey.user_input` rows on their own
   partner (record rule + action domain), with Start / Continue / Review.
 - Read on `survey.user_input` (own rows only, no test entries). No access to
   `survey.survey`, `survey.question`, answer lines or the Surveys app, so no
@@ -73,6 +73,13 @@ a survey is being filled in.
 
 Anything new that writes to answers must go through `_xn_as_nobody()` and
 `_xn_blur_times()`.
+
+## Invitation message
+
+Share opens with the "Survey invitation" template (`mail_template_survey_invite`,
+noupdate, so HR's rewording survives upgrades). **Template** at the top of the
+window picks another one or creates one; it replaces the message. If the survey
+button is removed from the text it is added back at the end on sending.
 
 ## Tests
 
