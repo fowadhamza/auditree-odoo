@@ -1,0 +1,18 @@
+.o_widget_xn_poll_ballot {
+    display: block;
+    width: 100%;
+}
+
+.o_xn_ballot {
+    max-width: 640px;
+
+    .o_xn_ballot_rank {
+        flex: 0 0 34px;
+        height: 34px;
+        line-height: 32px;
+        text-align: center;
+        font-weight: bold;
+        border: 1px solid $border-color;
+        border-radius: 50%;
+    }
+}

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_xn_poll_tree" model="ir.ui.view">
+        <field name="name">xn.poll.tree</field>
+        <field name="model">xn.poll</field>
+        <field name="arch" type="xml">
+            <tree decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="create_date" string="Started On" widget="date"/>
+                <field name="waiting_ids" widget="many2many_tags"/>
+                <field name="winner_ids" widget="many2many_tags"/>
+                <field name="state" widget="badge" decoration-info="state == 'suggest'"
+                       decoration-warning="state == 'vote'" decoration-success="state == 'done'"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_xn_poll_form" model="ir.ui.view">
+        <field name="name">xn.poll.form</field>
+        <field name="model">xn.poll</field>
+        <field name="arch" type="xml">
+            <form duplicate="false">
+                <header>
+                    <button name="action_ask" type="object" string="Ask for Suggestions" class="btn-primary"
+                            invisible="state != 'draft' or not is_owner"/>
+                    <button name="action_start_vote" type="object" string="Start Voting" class="btn-primary"
+                            invisible="state != 'suggest' or not is_owner"
+                            confirm="The list of options will be locked. Has everyone added theirs?"/>
+                    <button name="action_close" type="object" string="Close Now" invisible="not can_close"
+                            confirm="Close without the remaining votes?"/>
+                    <button name="action_cancel" type="object" string="Cancel Poll"
+                            invisible="not id or not is_owner or state in ('done', 'cancel')"
+                            confirm="Cancel this poll? There will be no result."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,suggest,vote,done"/>
+                </header>
+                <sheet>
+                    <field name="is_owner" invisible="1"/>
+                    <field name="can_vote" invisible="1"/>
+                    <field name="can_close" invisible="1"/>
+                    <div class="alert alert-info" role="alert" invisible="state != 'suggest'">
+                        Add your options below and save. The person who started the poll opens the voting when the list is complete.
+                    </div>
+                    <div class="alert alert-success" role="alert" invisible="state != 'done'">
+                        <strong><field name="result_note" readonly="1"/></strong>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Name for the new office"
+                                   readonly="state not in ('draft', 'suggest') or not is_owner"/></h1>
+                    </div>
+                    <group>
+                        <field name="description" placeholder="Anything the partners should know"
+                               invisible="not description and (state not in ('draft', 'suggest') or not is_owner)"
+                               readonly="state not in ('draft', 'suggest') or not is_owner"/>
+                        <field name="user_id"/>
+                        <field name="waiting_ids" widget="many2many_tags" invisible="state != 'vote'"/>
+                    </group>
+                    <widget name="xn_poll_ballot" invisible="not can_vote"/>
+                    <field name="option_ids" invisible="can_vote" readonly="state not in ('draft', 'suggest')">
+                        <tree editable="bottom">
+                            <field name="can_edit" column_invisible="1"/>
+                            <field name="position" string="Place" width="60px" column_invisible="parent.state != 'done'"/>
+                            <field name="name" readonly="id and not can_edit"/>
+                            <field name="total" string="Total" width="70px" column_invisible="parent.state != 'done'"/>
+                            <field name="note" readonly="id and not can_edit" optional="show"/>
+                            <field name="user_id" optional="show"/>
+                        </tree>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_xn_poll_search" model="ir.ui.view">
+        <field name="name">xn.poll.search</field>
+        <field name="model">xn.poll</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="open" string="Open" domain="[('state', 'in', ('draft', 'suggest', 'vote'))]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'done')]"/>
+                <filter name="mine" string="Started by Me" domain="[('user_id', '=', uid)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_xn_poll" model="ir.actions.act_window">
+        <field name="name">Partner Polls</field>
+        <field name="res_model">xn.poll</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No polls yet</p>
+            <p>Ask a question, let the partners add options, then vote.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_xn_poll_root" name="Partner Polls" action="action_xn_poll"
+              web_icon="xn_partner_poll,static/description/icon.png"
+              groups="group_xn_partner_poll" sequence="58"/>
+</odoo>

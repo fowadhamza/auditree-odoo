@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_activity_renewal" model="mail.activity.type">
+        <field name="name">Subscription Renewal</field>
+        <field name="icon">fa-refresh</field>
+        <field name="res_model">xn.subscription</field>
+    </record>
+    <record id="mail_activity_term" model="mail.activity.type">
+        <field name="name">Commitment Ends</field>
+        <field name="icon">fa-calendar-times-o</field>
+        <field name="res_model">xn.subscription</field>
+    </record>
+</odoo>

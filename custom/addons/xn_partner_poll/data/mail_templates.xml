@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- No question, option or result in here: every email also stays in the
+         shared mailbox Odoo sends from, which is not limited to partners. -->
+    <template id="mail_body">
+        <div style="font-family: Arial, sans-serif; font-size: 13px;">
+            <p>Hi <t t-out="user.name"/>,</p>
+            <p t-if="step == 'suggest'"><t t-out="poll.user_id.name"/> started a partner poll. Please add your options.</p>
+            <p t-if="step == 'vote'">Voting is open in a partner poll. Please rank all the options, starting with your favourite. The other partners cannot see your ranking.</p>
+            <p t-if="step == 'done'">A partner poll is closed. Open it to see the winner.</p>
+            <p><a t-att-href="url">Open the poll</a></p>
+        </div>
+    </template>
+</odoo>
