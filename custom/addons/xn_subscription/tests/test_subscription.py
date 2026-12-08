@@ -224,3 +224,19 @@ class TestSubscription(TransactionCase):
         self._run(date(2027, 3, 1))
         sub.with_user(self.ops).responsible_id = self.other
         self.assertEqual(sub._xn_todos('renewal').user_id, self.other)
+
+    # -- Vendor --
+
+    def test_billing_company_lists_companies_only(self):
+        """Employees and users have contacts too; they must not be offered."""
+        vendor = self.env['res.partner'].create({'name': 'XQ Billing Pte Ltd', 'is_company': True})
+        domain = self.Sub._fields['vendor_id'].domain
+        offered = self.env['res.partner'].search(domain + [('id', 'in', (vendor | self.owner.partner_id).ids)])
+        self.assertEqual(offered, vendor)
+
+    def test_vendor_name_is_searchable_and_editable(self):
+        sub = self._sub(vendor_name='Microsoft')
+        self.assertEqual(self.Sub.search([('vendor_name', 'ilike', 'micro'), ('id', '=', sub.id)]), sub)
+        with Form(sub.with_user(self.owner)) as form:
+            form.vendor_name = 'Microsoft (via reseller)'
+        self.assertEqual(sub.vendor_name, 'Microsoft (via reseller)')

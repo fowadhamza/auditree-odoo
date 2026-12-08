@@ -52,7 +52,15 @@ class XnSubscription(models.Model):
     company_currency_id = fields.Many2one(
         related='company_id.currency_id', string='Company Currency')
 
-    vendor_id = fields.Many2one('res.partner', string='Vendor', tracking=True)
+    vendor_name = fields.Char(
+        string='Vendor Name', tracking=True, index=True,
+        help="The name everyone knows, e.g. Microsoft, Canva, Anthropic.")
+    # Companies only: every employee and user also has a contact, and they
+    # filled this list.
+    vendor_id = fields.Many2one(
+        'res.partner', string='Billing Company', tracking=True,
+        domain=[('is_company', '=', True)],
+        help="The company named on the invoice, if it differs from the vendor.")
     department_id = fields.Many2one(
         'hr.department', string='Department', tracking=True,
         help="The one department this cost belongs to.")
