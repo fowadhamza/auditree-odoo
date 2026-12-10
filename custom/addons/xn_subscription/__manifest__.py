@@ -17,7 +17,7 @@ kept by hand in a calendar.
 
 No passwords and no card or bank details are stored.
     """,
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.1.0",
     "category": "Accounting/Subscriptions",
     "author": "Auditree",
     "license": "LGPL-3",

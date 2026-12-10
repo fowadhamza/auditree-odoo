@@ -66,6 +66,17 @@ Use *Import records* on Subscriptions, then on Seats (columns
 login. The first reminder run after an import mails every item already due, so
 check the dates first.
 
+To update existing items from Excel, export them *with the ID column* and
+import the edited file back: rows with an ID update that record, rows without
+one create a new record. Re-importing the original CSVs creates duplicates.
+
+## Vendor
+
+*Vendor Name* is free text: the name people know (Microsoft, Canva). *Billing
+Company* is the contact named on the invoice, and lists companies only --
+every employee and user also has a contact, and those used to fill the list.
+17.0.1.1.0 filled Vendor Name for the records imported on 2026-12-04.
+
 ## Tests
 
 `odoo-bin -d <copy> -u xn_subscription --test-enable --test-tags /xn_subscription --stop-after-init`

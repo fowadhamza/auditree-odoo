@@ -10,6 +10,7 @@
                 <field name="currency_id" column_invisible="1"/>
                 <field name="company_currency_id" column_invisible="1"/>
                 <field name="name" width="260px"/>
+                <field name="vendor_name" optional="show"/>
                 <field name="vendor_id" optional="hide"/>
                 <field name="department_id"/>
                 <field name="responsible_id" widget="many2one_avatar_user"/>
@@ -59,7 +60,8 @@
                     <group>
                         <group string="Ownership">
                             <field name="kind" readonly="not can_manage"/>
-                            <field name="vendor_id"/>
+                            <field name="vendor_name" placeholder="e.g. Microsoft"/>
+                            <field name="vendor_id" context="{'default_is_company': True}"/>
                             <field name="department_id" options="{'no_create': True}" readonly="not can_manage"/>
                             <field name="responsible_id" widget="many2one_avatar_user" options="{'no_create': True}" readonly="not can_manage"/>
                             <field name="login_url" widget="url"/>
@@ -144,7 +146,8 @@
         <field name="model">xn.subscription</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name"/>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('vendor_name', 'ilike', self)]"/>
+                <field name="vendor_name"/>
                 <field name="vendor_id"/>
                 <field name="department_id"/>
                 <field name="responsible_id"/>
