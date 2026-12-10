@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="xn_partner_poll.Ballot">
+        <div class="o_xn_ballot">
+            <h3>Your Vote</h3>
+            <p class="text-muted">
+                <t t-if="state.saved">Your vote is saved. You can change it until the poll closes. Other partners cannot see it.</t>
+                <t t-elif="complete">All ranked. Check the order, then submit.</t>
+                <t t-else="">Tap your choice number <b t-out="next"/><t t-if="next === 1"> (your favourite)</t>. The lowest total wins.</t>
+            </p>
+            <button t-foreach="state.options" t-as="option" t-key="option.id" type="button"
+                    class="o_xn_ballot_option btn btn-light border d-flex align-items-center w-100 mb-2 text-start"
+                    t-att-class="{ 'border-primary': rank(option.id) }"
+                    t-on-click="() => this.toggle(option.id)">
+                <span class="o_xn_ballot_rank me-3" t-att-class="{ 'text-bg-primary': rank(option.id) }"
+                      t-out="rank(option.id) or ''"/>
+                <span>
+                    <span class="fw-bold" t-out="option.name"/>
+                    <small t-if="option.note" class="d-block text-muted" t-out="option.note"/>
+                </span>
+            </button>
+            <div class="mt-3">
+                <button type="button" class="o_xn_ballot_submit btn btn-primary me-2"
+                        t-att-disabled="!complete or state.saved or state.busy" t-on-click="submit">Submit Vote</button>
+                <button type="button" class="btn btn-secondary" t-att-disabled="!state.order.length or state.busy"
+                        t-on-click="clear">Start Again</button>
+            </div>
+        </div>
+    </t>
+</templates>

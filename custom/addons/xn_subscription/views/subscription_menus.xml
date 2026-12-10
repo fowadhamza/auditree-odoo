@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_xn_subscription_root" name="Subscriptions"
+              web_icon="hr,static/description/icon.png"
+              groups="group_xn_subscription_user" sequence="57"/>
+    <menuitem id="menu_xn_subscription" name="Subscriptions" parent="menu_xn_subscription_root"
+              action="action_xn_subscription" sequence="10"/>
+    <menuitem id="menu_xn_subscription_bill" name="Recurring Bills" parent="menu_xn_subscription_root"
+              action="action_xn_subscription_bill" sequence="20"/>
+    <menuitem id="menu_xn_subscription_all" name="All by Department" parent="menu_xn_subscription_root"
+              action="action_xn_subscription_all" sequence="30"/>
+    <menuitem id="menu_xn_subscription_seat" name="Seats" parent="menu_xn_subscription_root"
+              action="action_xn_subscription_seat" sequence="40"/>
+    <menuitem id="menu_xn_subscription_payment" name="Payments" parent="menu_xn_subscription_root"
+              action="action_xn_subscription_payment" sequence="50"/>
+    <menuitem id="menu_xn_subscription_settings" name="Settings" parent="menu_xn_subscription_root"
+              action="action_xn_subscription_settings" groups="base.group_system" sequence="90"/>
+</odoo>

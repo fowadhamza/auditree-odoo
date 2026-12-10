@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_xn_partner_poll" model="ir.module.category">
+        <field name="name">Partner Polls</field>
+        <field name="sequence">61</field>
+    </record>
+
+    <!-- Not given to the administrator: partners only. -->
+    <record id="group_xn_partner_poll" model="res.groups">
+        <field name="name">Partner</field>
+        <field name="category_id" ref="module_category_xn_partner_poll"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="comment">Starts polls, adds options and votes.</field>
+    </record>
+
+    <record id="rule_xn_poll_draft" model="ir.rule">
+        <field name="name">Partner polls: drafts are private</field>
+        <field name="model_id" ref="model_xn_poll"/>
+        <field name="domain_force">['|', ('state', '!=', 'draft'), ('user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_xn_poll_option_draft" model="ir.rule">
+        <field name="name">Partner poll options: drafts are private</field>
+        <field name="model_id" ref="model_xn_poll_option"/>
+        <field name="domain_force">['|', ('poll_id.state', '!=', 'draft'), ('poll_id.user_id', '=', user.id)]</field>
+    </record>
+    <!-- No group: applies to everybody, whatever rights they have. -->
+    <record id="rule_xn_poll_vote_own" model="ir.rule">
+        <field name="name">Partner poll votes: own only</field>
+        <field name="model_id" ref="model_xn_poll_vote"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+    </record>
+</odoo>

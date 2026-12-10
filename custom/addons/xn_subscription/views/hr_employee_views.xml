@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_employee_form_xn_subscription" model="ir.ui.view">
+        <field name="name">hr.employee.form.xn.subscription</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_xn_view_seats" type="object" class="oe_stat_button"
+                        icon="fa-key" groups="xn_subscription.group_xn_subscription_manager"
+                        invisible="not xn_seat_count">
+                    <field name="xn_seat_count" widget="statinfo" string="Licences"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

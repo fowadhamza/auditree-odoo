@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_xn_subscription_seat_tree" model="ir.ui.view">
+        <field name="name">xn.subscription.seat.tree</field>
+        <field name="model">xn.subscription.seat</field>
+        <field name="arch" type="xml">
+            <tree editable="top" decoration-muted="date_end" decoration-warning="employee_left and not date_end">
+                <field name="subscription_id" readonly="id" options="{'no_create': True}"/>
+                <field name="account"/>
+                <field name="employee_id" options="{'no_create': True}"/>
+                <field name="employee_left"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="note" optional="show"/>
+                <button name="action_free" type="object" string="Free Seat" icon="fa-sign-out" invisible="date_end or not id"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_xn_subscription_seat_search" model="ir.ui.view">
+        <field name="name">xn.subscription.seat.search</field>
+        <field name="model">xn.subscription.seat</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="account"/>
+                <field name="employee_id"/>
+                <field name="subscription_id"/>
+                <filter name="in_use" string="In Use" domain="[('date_end', '=', False)]"/>
+                <filter name="left" string="Held by People Who Left"
+                        domain="[('date_end', '=', False), ('employee_id.active', '=', False)]"/>
+                <filter name="no_employee" string="No Employee" domain="[('employee_id', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_subscription" string="Subscription" context="{'group_by': 'subscription_id'}"/>
+                    <filter name="group_employee" string="Employee" context="{'group_by': 'employee_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_xn_subscription_seat" model="ir.actions.act_window">
+        <field name="name">Seats</field>
+        <field name="res_model">xn.subscription.seat</field>
+        <field name="view_mode">tree</field>
+        <field name="context">{'search_default_in_use': 1, 'search_default_group_subscription': 1}</field>
+    </record>
+</odoo>
