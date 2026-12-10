@@ -15,6 +15,7 @@ from datetime import timedelta
 
 from odoo import models, fields, api, _
 
+from .activity_device import ACCEPTED_DOMAIN
 from .activity_digest import LOW_DAYS
 from .activity_settings import get_settings, AGENT_VERSION
 
@@ -312,12 +313,12 @@ class XnActivityDayDashboard(models.Model):
     def _xn_dash_laptops(self, scope, team):
         Device = self.env['xn.activity.device']
         if scope == 'all':
-            devices = Device.search([])
+            devices = Device.search(ACCEPTED_DOMAIN)
         else:
             # Devices are viewer-only; a manager sees their team's laptops
             # (name and state only).
             devices = Device.sudo().search(
-                [('employee_id', 'in', team.ids)]) if team else Device
+                [('employee_id', 'in', team.ids)] + ACCEPTED_DOMAIN) if team else Device
         stale = devices.filtered('stale')
         old = devices.filtered(lambda d: d.agent_version
                                and d.agent_version != AGENT_VERSION)

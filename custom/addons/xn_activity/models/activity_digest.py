@@ -7,6 +7,7 @@ from markupsafe import Markup, escape
 
 from odoo import models, fields, api, _
 
+from .activity_device import ACCEPTED_DOMAIN
 from .activity_settings import get_settings
 
 _logger = logging.getLogger(__name__)
@@ -98,7 +99,7 @@ class XnActivityDayDigest(models.Model):
 
         # Laptops not reporting, unlinked sign-ins, new unclassified apps
         stale = self.env['xn.activity.device'].sudo().search(
-            [('stale', '=', True)])
+            [('stale', '=', True)] + ACCEPTED_DOMAIN)
         stale_rows = [(dv.name, dv.last_user_key or '-',
                        fields.Datetime.to_string(dv.last_seen) if dv.last_seen
                        else '-') for dv in stale]

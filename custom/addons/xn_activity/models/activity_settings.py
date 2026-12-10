@@ -26,7 +26,7 @@ DEFAULTS = {
     # Agent 1.4+: the SYSTEM updater task fetches a newer installer from
     # /xn_activity/update. Pilot computers: comma-separated names; when set,
     # only those update (try a version on one laptop first).
-    'auto_update': True,
+    'auto_update': False,   # off: agents change only by a deployed installer
     'update_pilot': '',
     # Daily "poor connection" alert and company-wide outage alerts, to
     # Laptop Alerts To (else the digest recipients).
@@ -35,7 +35,7 @@ DEFAULTS = {
 
 MIN_RETENTION_DAYS = 7
 MAX_SPEED_TESTS_PER_HOUR = 4
-AGENT_VERSION = '1.4.1'
+AGENT_VERSION = '1.4'
 
 
 def _num(value, default, cast):

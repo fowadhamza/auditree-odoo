@@ -12,6 +12,12 @@ _logger = logging.getLogger(__name__)
 
 CLOCK_FLAG_SECONDS = 300
 STALE_WORKING_DAYS = 2
+# A computer counts as a real laptop once the server has accepted a sign-in
+# from it. Machines that only ever sent refused sign-ins (Work Accounts Only)
+# -- e.g. Microsoft Defender sandboxes that run install.ps1 when it is
+# emailed or shared -- stay on the Devices list but are left out of the
+# dashboard, the digest and the not-reporting alert.
+ACCEPTED_DOMAIN = [('last_user_key', '!=', False)]
 
 
 def _working_days_back(now, days):
@@ -137,7 +143,7 @@ class XnActivityDevice(models.Model):
             ('stale', '=', True),
             ('stale_alerted_on', '=', False),
             ('last_seen', '!=', False),
-        ], order='last_seen')
+        ] + ACCEPTED_DOMAIN, order='last_seen')
         if not devices:
             return
         to = self._xn_alert_recipients()
