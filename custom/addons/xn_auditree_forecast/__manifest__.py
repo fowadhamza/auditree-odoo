@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Auditree Forecast',
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.1.0',
     'summary': 'Rolling 15-month FP&A forecast (revenue, salary, expenses, cash flow, P&L)',
     'description': """
         Auditree Rolling Forecast
