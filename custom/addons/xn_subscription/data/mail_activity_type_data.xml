@@ -10,4 +10,9 @@
         <field name="icon">fa-calendar-times-o</field>
         <field name="res_model">xn.subscription</field>
     </record>
+    <record id="mail_activity_resume" model="mail.activity.type">
+        <field name="name">Resume Paused Item</field>
+        <field name="icon">fa-play</field>
+        <field name="res_model">xn.subscription</field>
+    </record>
 </odoo>

@@ -16,6 +16,8 @@ DEFAULT_FROM = 'hr@auditree.com'
 SHORT_CYCLE_DAYS = '7'
 LONG_CYCLE_DAYS = '30, 15, 7'
 TERM_DAYS = {30, 15, 7}
+# A paused item reminds before it is due to resume.
+RESUME_DAYS = {7}
 # The Operations Manager is included from this many days before the date.
 OPS_DAYS = 7
 # "No reminder sent yet": higher than any reminder day.
@@ -44,9 +46,17 @@ class XnSubscription(models.Model):
         help="Recurring bills are costs such as rent, electricity and internet.")
     state = fields.Selection([
         ('active', 'Active'),
+        ('paused', 'Paused'),
         ('inactive', 'Not Active'),
     ], string='Status', default='active', required=True, tracking=True,
-        help="Not Active keeps the record for future use and stops reminders.")
+        help="Paused stops renewal reminders until Resume On, which gets its own "
+             "reminder. Not Active keeps the record for future use and stops "
+             "all reminders.")
+    resume_date = fields.Date(
+        string='Resume On', tracking=True,
+        help="When a paused item is due to restart. The responsible person is "
+             "reminded 7 days before and asked to resume it or set it to Not "
+             "Active. Leave empty if there is no date.")
     company_id = fields.Many2one(
         'res.company', required=True, default=lambda self: self.env.company)
     company_currency_id = fields.Many2one(
@@ -82,6 +92,8 @@ class XnSubscription(models.Model):
         ('3', 'Quarterly'),
         ('6', 'Half-Yearly'),
         ('12', 'Yearly'),
+        ('24', 'Every 2 Years'),
+        ('36', 'Every 3 Years'),
     ], string='Billing Cycle', default='1', required=True, tracking=True)
     auto_renew = fields.Boolean(
         string='Renews Automatically', tracking=True,
@@ -134,6 +146,7 @@ class XnSubscription(models.Model):
     can_manage = fields.Boolean(compute='_compute_can_manage')
     renewal_reminded = fields.Integer(default=NOT_REMINDED, copy=False)
     term_reminded = fields.Integer(default=NOT_REMINDED, copy=False)
+    resume_reminded = fields.Integer(default=NOT_REMINDED, copy=False)
 
     _sql_constraints = [
         ('price_positive', 'CHECK(price >= 0)', 'The amount cannot be negative.'),
@@ -238,7 +251,8 @@ class XnSubscription(models.Model):
         moved = {}
         for field, reminded, kind in (
                 ('next_renewal_date', 'renewal_reminded', 'renewal'),
-                ('term_end_date', 'term_reminded', 'term')):
+                ('term_end_date', 'term_reminded', 'term'),
+                ('resume_date', 'resume_reminded', 'resume')):
             if field in vals:
                 new_date = fields.Date.to_date(vals[field])
                 moved[reminded, kind] = self.filtered(lambda s: s[field] != new_date)
@@ -247,9 +261,15 @@ class XnSubscription(models.Model):
             if subs:
                 subs._xn_todos(kind).unlink()
                 super(XnSubscription, subs).write({reminded: NOT_REMINDED})
-        todos = self._xn_todos('renewal') | self._xn_todos('term')
-        if vals.get('state') == 'inactive':
-            todos.unlink()
+        if vals.get('state') in ('active', 'inactive'):
+            # Resumed or stopped: the resume to-do no longer applies.
+            self._xn_todos('resume').unlink()
+            super(XnSubscription, self).write({'resume_reminded': NOT_REMINDED})
+        todos = (self._xn_todos('renewal') | self._xn_todos('term')
+                 | self._xn_todos('resume'))
+        if vals.get('state') in ('inactive', 'paused'):
+            # Paused keeps only its resume reminder, sent by the cron.
+            (todos - self._xn_todos('resume')).unlink()
         elif 'responsible_id' in vals:
             self._xn_grant_access()
             if vals['responsible_id']:
@@ -341,9 +361,11 @@ class XnSubscription(models.Model):
             self.with_context(mail_activity_quick_update=True).activity_schedule(
                 'xn_subscription.mail_activity_%s' % kind,
                 date_deadline=date, user_id=owner.id,
-                summary=(_("Renew or cancel, then record the payment")
-                         if kind == 'renewal' else
-                         _("Decide whether to extend the commitment")))
+                summary={
+                    'renewal': _("Renew or cancel, then record the payment"),
+                    'term': _("Decide whether to extend the commitment"),
+                    'resume': _("Resume it, or set it to Not Active"),
+                }[kind])
         return {
             'sub': self,
             'kind': kind,
@@ -365,11 +387,15 @@ class XnSubscription(models.Model):
             return
         ops = self._xn_ops_user()
         by_user = defaultdict(list)
-        for sub in self.sudo().search([('state', '=', 'active')]):
-            for kind, field, reminded, steps in (
+        for sub in self.sudo().search([('state', 'in', ('active', 'paused'))]):
+            if sub.state == 'paused':
+                checks = (('resume', 'resume_date', 'resume_reminded', RESUME_DAYS),)
+            else:
+                checks = (
                     ('renewal', 'next_renewal_date', 'renewal_reminded',
                      sub._xn_reminder_steps()),
-                    ('term', 'term_end_date', 'term_reminded', TERM_DAYS)):
+                    ('term', 'term_end_date', 'term_reminded', TERM_DAYS))
+            for kind, field, reminded, steps in checks:
                 date = sub[field]
                 stage = self._xn_stage(date, steps, today) if date else None
                 if stage is None or stage >= sub[reminded]:

@@ -101,6 +101,46 @@ class TestSubscription(TransactionCase):
         sub.term_end_date = date(2028, 9, 3)
         self.assertFalse(sub._xn_todos('term'))
 
+    def test_paused_reminds_only_to_resume(self):
+        sub = self._sub(resume_date=date(2027, 5, 10))  # a Monday
+        self._run(date(2027, 3, 1))
+        self.assertTrue(sub._xn_todos('renewal'))
+        sub.state = 'paused'
+        self.assertFalse(sub._xn_todos('renewal'))
+        # The renewal date passes in silence.
+        self.assertFalse(self._run(date(2027, 3, 25)))
+        self.assertFalse(self._run(date(2027, 4, 1)))
+        self.assertFalse(self._run(date(2027, 4, 30)))
+        body = self._run(date(2027, 5, 3))[self.owner.partner_id]
+        self.assertIn('due to resume', body)
+        self.assertTrue(sub._xn_todos('resume'))
+        self.assertFalse(self._run(date(2027, 5, 4)))
+        # Still paused after the date: weekly.
+        self.assertIn('still paused', self._run(date(2027, 5, 11))[self.owner.partner_id])
+        sub.state = 'active'
+        self.assertFalse(sub._xn_todos('resume'))
+        self.assertEqual(sub.resume_reminded, 9999)
+
+    def test_paused_without_date_is_silent(self):
+        sub = self._sub()
+        sub.state = 'paused'
+        self.assertFalse(self._run(date(2027, 3, 25)))
+        self.assertFalse(self._run(date(2027, 4, 12)))
+
+    def test_moving_resume_date_restarts_reminder(self):
+        sub = self._sub(state='paused', resume_date=date(2027, 5, 10))
+        self._run(date(2027, 5, 3))
+        self.assertTrue(sub._xn_todos('resume'))
+        sub.resume_date = date(2027, 8, 10)
+        self.assertFalse(sub._xn_todos('resume'))
+        self.assertIn(self.owner.partner_id, self._run(date(2027, 8, 3)))
+
+    def test_three_year_cycle(self):
+        sub = self._sub(cycle='36', price=30727.20, next_renewal_date=date(2026, 12, 30))
+        self.assertAlmostEqual(sub.monthly_cost, 853.53, places=2)
+        self.assertEqual(sub._xn_following_renewal(), date(2029, 12, 30))
+        self.assertEqual(sub.reminder_days, '30, 15, 7')
+
     def test_bad_reminder_days(self):
         with self.assertRaises(ValidationError):
             self._sub(reminder_days='30, soon')

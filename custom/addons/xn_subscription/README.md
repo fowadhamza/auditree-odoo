@@ -29,8 +29,15 @@ subscription system; the department budgets come later and will read
 - *Commitment Ends* (a yearly agreement billed monthly) has its own reminders
   at 30, 15 and 7 days.
 - Items nobody is responsible for go to the Operations Manager.
+- *Paused* items send no renewal or commitment reminders. If *Resume On* is
+  set, the responsible person gets a reminder 7 days before (then weekly once
+  it has passed) to resume the item or set it to Not Active. Nothing restarts
+  by itself.
 - *Not Active* items and items without a renewal date send nothing.
-- The last step sent is stored (`renewal_reminded`, `term_reminded`), so a
+- Billing cycles run from monthly to every 3 years (`cycle` is the number of
+  months).
+- The last step sent is stored (`renewal_reminded`, `term_reminded`,
+  `resume_reminded`), so a
   missed day is caught up and nothing is sent twice. Changing the date resets it.
 - The Operations Manager and the sender are in Settings > Subscriptions.
 

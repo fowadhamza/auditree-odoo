@@ -5,7 +5,8 @@
             <p>Hi <t t-out="user.name"/>,</p>
             <p>These need attention. Once an item is renewed, open it in Odoo and use
                 Record Payment to enter the amount and the next renewal date. If it
-                is no longer needed, cancel it with the vendor and set it to Not Active.</p>
+                is no longer needed, cancel it with the vendor and set it to Not Active.
+                A paused item should be resumed (set to Active) or set to Not Active.</p>
             <table style="border-collapse: collapse; font-size: 13px;">
                 <tr style="background: #f2f2f2;">
                     <th style="text-align: left; padding: 4px 8px;">Item</th>
@@ -19,11 +20,13 @@
                         <a t-att-href="'%s/web#id=%s&amp;model=xn.subscription&amp;view_type=form&amp;action=%s' % (base_url, row['sub'].id, action_id)"
                            t-out="row['sub'].name"/>
                         <t t-if="row['kind'] == 'term'"> (commitment ends)</t>
+                        <t t-if="row['kind'] == 'resume'"> (paused, due to resume)</t>
                     </td>
                     <td style="padding: 4px 8px;" t-out="row['owner']"/>
                     <td style="padding: 4px 8px;" t-out="row['date']"/>
                     <td t-attf-style="padding: 4px 8px; #{'color: #c0392b; font-weight: bold;' if row['days'] &lt; 0 else ''}">
-                        <t t-if="row['days'] &lt; 0"><t t-out="-row['days']"/> days ago, not recorded</t>
+                        <t t-if="row['days'] &lt; 0 and row['kind'] == 'resume'"><t t-out="-row['days']"/> days ago, still paused</t>
+                        <t t-elif="row['days'] &lt; 0"><t t-out="-row['days']"/> days ago, not recorded</t>
                         <t t-elif="row['days'] == 0">Today</t>
                         <t t-else="">In <t t-out="row['days']"/> days</t>
                     </td>

@@ -4,7 +4,7 @@
         <field name="name">xn.subscription.tree</field>
         <field name="model">xn.subscription</field>
         <field name="arch" type="xml">
-            <tree decoration-muted="state == 'inactive'"
+            <tree decoration-muted="state != 'active'"
                   decoration-danger="state == 'active' and next_renewal_date and days_left &lt; 0"
                   decoration-warning="state == 'active' and next_renewal_date and days_left &gt;= 0 and days_left &lt;= 7">
                 <field name="currency_id" column_invisible="1"/>
@@ -16,7 +16,7 @@
                 <field name="responsible_id" widget="many2one_avatar_user"/>
                 <field name="cycle"/>
                 <field name="next_renewal_date"/>
-                <field name="days_left" string="Days Left" invisible="not next_renewal_date or state == 'inactive'"/>
+                <field name="days_left" string="Days Left" invisible="not next_renewal_date or state != 'active'"/>
                 <field name="auto_renew" optional="hide"/>
                 <field name="cycle_amount"/>
                 <field name="monthly_cost" sum="Total"/>
@@ -24,7 +24,9 @@
                 <field name="seats_available" optional="show" invisible="not seats_purchased"
                        decoration-danger="seats_available &lt; 0"/>
                 <field name="activity_ids" widget="list_activity" optional="show"/>
-                <field name="state" widget="badge" decoration-success="state == 'active'" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"
+                       decoration-warning="state == 'paused'" optional="show"/>
+                <field name="resume_date" optional="hide"/>
             </tree>
         </field>
     </record>
@@ -71,6 +73,7 @@
                         <group string="Renewal">
                             <field name="cycle"/>
                             <field name="next_renewal_date"/>
+                            <field name="resume_date" invisible="state != 'paused'"/>
                             <field name="auto_renew"/>
                             <field name="term_end_date"/>
                             <field name="start_date"/>
@@ -154,6 +157,7 @@
                 <filter name="mine" string="Mine" domain="[('responsible_id', '=', uid)]"/>
                 <separator/>
                 <filter name="is_active" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="is_paused" string="Paused" domain="[('state', '=', 'paused')]"/>
                 <filter name="is_inactive" string="Not Active" domain="[('state', '=', 'inactive')]"/>
                 <separator/>
                 <filter name="late" string="Renewal Not Recorded"
@@ -170,6 +174,8 @@
                 <group expand="0" string="Group By">
                     <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
                     <filter name="group_kind" string="Type" context="{'group_by': 'kind'}"/>
+                    <filter name="group_vendor" string="Vendor" context="{'group_by': 'vendor_name'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                     <filter name="group_responsible" string="Responsible" context="{'group_by': 'responsible_id'}"/>
                     <filter name="group_renewal" string="Renewal Month" context="{'group_by': 'next_renewal_date:month'}"/>
                 </group>
